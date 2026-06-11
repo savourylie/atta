@@ -99,7 +99,7 @@ def process_paths(conn, paths) -> list[ProcessResult]:
     actionable message and the function returns cleanly (no crash path, §4).
     """
     paths = [Path(p) for p in paths]
-    missing = _missing_models()
+    missing = missing_models()
     if missing:
         message = f"models not downloaded: {', '.join(missing)} — run `atta models download`"
         log.error(message)
@@ -203,7 +203,8 @@ def _mark_error(conn, asset_id: int, message: str) -> None:
 # --- helpers ---------------------------------------------------------------
 
 
-def _missing_models() -> list[str]:
+def missing_models() -> list[str]:
+    """Roles whose weights aren't downloaded yet — empty list means ready to index."""
     return [r for r in _REQUIRED_ROLES if not registry.is_downloaded(registry.effective_repo_id(r))]
 
 

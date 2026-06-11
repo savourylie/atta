@@ -206,7 +206,7 @@ def test_process_paths_preflights_missing_models(conn, img, monkeypatch):
 
 # --- real end-to-end (slow; auto-skips without weights) --------------------
 
-_MODELS_READY = not pipeline._missing_models()
+_MODELS_READY = not pipeline.missing_models()
 
 
 @pytest.mark.slow

@@ -234,5 +234,59 @@ def watch_remove(
     typer.echo(f"Stopped watching {folder}")
 
 
+# --- `atta index` -----------------------------------------------------------
+
+
+def _index_progress(seen: int, total: int, path: str) -> None:
+    typer.echo(f"[{seen}/{total}] {path}", err=True)
+
+
+def _run_index(force: bool) -> None:
+    from atta import indexer
+    from atta.errors import AttaError
+
+    try:
+        conn = _open_index()
+    except AttaError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    try:
+        summary = indexer.run_index(conn, force=force, progress=_index_progress)
+    except AttaError as exc:
+        typer.secho(f"atta index: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+    except KeyboardInterrupt:
+        typer.secho(
+            "\nInterrupted — DB is consistent; re-run `atta index` to resume.",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
+        raise typer.Exit(code=130) from None
+    finally:
+        conn.close()
+
+    typer.echo(
+        f"Indexed {summary.done} image(s), {summary.skipped} unchanged, "
+        f"{summary.errors} error(s) across {summary.collections} folder(s)."
+    )
+
+
+@app.command()
+def index(
+    force: bool = typer.Option(
+        False, "--force", help="Wipe derived data and reprocess everything (§4 全量重建)."
+    ),
+) -> None:
+    """Scan watched folders and index new/changed images through the pipeline."""
+    _run_index(force=force)
+
+
+@app.command(hidden=True)
+def reindex() -> None:
+    """Alias for `atta index --force` (§4 全量重建)."""
+    _run_index(force=True)
+
+
 if __name__ == "__main__":
     app()
