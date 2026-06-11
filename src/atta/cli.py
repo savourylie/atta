@@ -41,5 +41,34 @@ def main(
     """atta — find your images by what's in them, not what they're named."""
 
 
+@app.command()
+def init() -> None:
+    """Create (or verify) the atta index database. Idempotent.
+
+    Builds atta.db at $ATTA_DB (default
+    ~/Library/Application Support/atta/atta.db). If the index ever breaks, the
+    full recovery path is: rm atta.db* && atta init && atta index.
+    """
+    # Lazy imports keep `atta --help` from loading sqlite_vec (and, later,
+    # heavier model deps in other commands).
+    from atta import db
+    from atta.schema import SCHEMA_VERSION, init_db
+
+    path = db.resolve_db_path()
+    existed = path.exists()
+    try:
+        conn = db.get_db(path)
+    except db.AttaError as exc:
+        typer.secho(f"atta init failed: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+    try:
+        init_db(conn)
+    finally:
+        conn.close()
+
+    typer.echo(f"{'Verified' if existed else 'Created'} atta index: {path}")
+    typer.echo(f"Schema version: {SCHEMA_VERSION}")
+
+
 if __name__ == "__main__":
     app()
