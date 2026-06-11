@@ -1,10 +1,10 @@
 # [TICKET-004] Watch Config & Filesystem Scanner
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #002
+- Requires: #002 ✅
 
 ## Description
 The DB-backed watch list (`atta watch add|list|remove`, PRD §7.3) and the filesystem scanner that enumerates candidate images under watched folders. The scanner is a pure, reusable function: TICKET-011 (`atta index`) and TICKET-022 (incremental daemon scan) both consume it. Watch config goes in the `watched_folders` table — never a separate config file (§4 單一真相).

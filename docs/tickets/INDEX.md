@@ -7,10 +7,10 @@
 
 | Status        | Count |
 | ------------- | ----- |
-| ✅ Done        | 1     |
+| ✅ Done        | 2     |
 | 🔧 In Progress | 0     |
 | 📋 Pending     | 2     |
-| 🚫 Blocked     | 30    |
+| 🚫 Blocked     | 29    |
 | ⏸️ Deferred    | 0     |
 
 ---
@@ -23,9 +23,9 @@
 | #   | Ticket | Status | Depends On | Notes |
 | --- | ------ | ------ | ---------- | ----- |
 | 001 | [Project Scaffolding](./001-project-scaffolding.md) | `done` | — | uv + Python 3.12, typer CLI stub |
-| 002 | [SQLite Schema & `atta init`](./002-sqlite-schema-and-init.md) | `pending` | #001 ✅ | §5 DDL + watched_folders/jobs/meta; sqlite-vec pinned 0.1.9 — Unblocked |
+| 002 | [SQLite Schema & `atta init`](./002-sqlite-schema-and-init.md) | `done` | #001 ✅ | §5 DDL + watched_folders/jobs/meta; sqlite-vec pinned 0.1.9 |
 | 003 | [Model Registry & Prefetch](./003-model-registry-and-prefetch.md) | `pending` | #001 ✅ | Pinned HF ids; `atta models download\|status` — Unblocked |
-| 004 | [Watch Config & Scanner](./004-watch-config-and-scanner.md) | `blocked` | #002 | `atta watch add\|list\|remove` + whitelist scanner |
+| 004 | [Watch Config & Scanner](./004-watch-config-and-scanner.md) | `pending` | #002 ✅ | `atta watch add\|list\|remove` + whitelist scanner — Unblocked |
 | 005 | [Hash & Metadata Extraction](./005-hash-and-metadata.md) | `blocked` | #004 | BLAKE3 idempotency key |
 | 006 | [**TEST: Checkpoint 0 — Foundation Gate**](./006-test-checkpoint-0-foundation.md) | `blocked` | #003, #005 | Gate: foundation plumbing |
 | 007 | [Captioning via mlx-vlm](./007-captioning-mlx-vlm.md) | `blocked` | #006 | Qwen2.5-VL-7B 4-bit; caption + tags JSON |

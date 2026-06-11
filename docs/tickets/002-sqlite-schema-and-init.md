@@ -1,7 +1,7 @@
 # [TICKET-002] SQLite Schema & `atta init`
 
 ## Status
-`pending`
+`done`
 
 ## Dependencies
 - Requires: #001 ✅
@@ -12,11 +12,11 @@ Create the single SQLite database that is Atta's only state ("單一真相", PRD
 The whole index is disposable by design (§1 可拋棄性): the DB can be deleted and rebuilt; original files are never touched.
 
 ## Acceptance Criteria
-- [ ] `uv run atta init` creates `atta.db` (default `~/Library/Application Support/atta/atta.db`, overridable via `ATTA_DB` env var) with `journal_mode=WAL`, a `busy_timeout`, and all 10 tables: the 7 from PRD §5 + `watched_folders`, `jobs`, `meta`
-- [ ] sqlite-vec is pinned `==0.1.9` (PRD §8 — no 0.1.10-alpha), loaded via `sqlite_vec.load(conn)` in the shared connection helper; init aborts with a clear error if `vec_version()` ≠ 0.1.9
-- [ ] FTS5 tables are created contentless with `contentless_delete=1`; init asserts SQLite ≥ 3.43 with an actionable error otherwise (without this, M2 deletions cannot remove FTS rows)
-- [ ] Re-running `atta init` is idempotent (no-op) and prints the DB path + schema version
-- [ ] `meta` stores `schema_version` and defaults (result limits 20/3 per §7.1, summarizer thresholds per §6.3)
+- [x] `uv run atta init` creates `atta.db` (default `~/Library/Application Support/atta/atta.db`, overridable via `ATTA_DB` env var) with `journal_mode=WAL`, a `busy_timeout`, and all 10 tables: the 7 from PRD §5 + `watched_folders`, `jobs`, `meta`
+- [x] sqlite-vec is pinned `==0.1.9` (PRD §8 — no 0.1.10-alpha), loaded via `sqlite_vec.load(conn)` in the shared connection helper; init aborts with a clear error if `vec_version()` ≠ 0.1.9
+- [x] FTS5 tables are created contentless with `contentless_delete=1`; init asserts SQLite ≥ 3.43 with an actionable error otherwise (without this, M2 deletions cannot remove FTS rows)
+- [x] Re-running `atta init` is idempotent (no-op) and prints the DB path + schema version
+- [x] `meta` stores `schema_version` and defaults (result limits 20/3 per §7.1, summarizer thresholds per §6.3)
 
 ## Implementation Notes
 - Files: `src/atta/db.py` (connection helper: WAL, busy_timeout, extension load, `get_db()`), `src/atta/schema.py` (DDL strings + `init_db()`), CLI wiring in `src/atta/cli.py`
