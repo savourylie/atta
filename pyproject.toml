@@ -13,6 +13,7 @@ dependencies = [
     "blake3>=0.4",
     "Pillow>=10.0",
     "pillow-heif>=0.16",
+    "mlx-vlm>=0.1",
 ]
 
 [project.scripts]
@@ -51,3 +52,4 @@ extend-immutable-calls = ["typer.Argument", "typer.Option"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = ["slow: loads real ML model weights (skipped unless weights are present)"]
