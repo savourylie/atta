@@ -1,10 +1,10 @@
 # [TICKET-016] CLI Result Actions (Quick Look / Open / Reveal / Path)
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #015
+- Requires: #015 ✅
 
 ## Description
 The F7 result actions on the CLI: preview (Quick Look), open, Reveal in Finder, and copy file path. PRD F6 names "CLI + Quick Look" as the fallback entry point and §8 confirms the CLI is an entry in its own right — without this ticket, F7 actions would exist only in Raycast (M3) and the M0/M1 checkpoints would have no way to actually *look at* results. Deliberately dumb: thin subprocess wrappers around macOS built-ins.

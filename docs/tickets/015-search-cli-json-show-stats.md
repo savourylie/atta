@@ -1,7 +1,7 @@
 # [TICKET-015] Search CLI, `--json` Contract, `show`, `stats`
 
 ## Status
-`pending`
+`done`
 
 ## Dependencies
 - Requires: #014 ✅
@@ -10,10 +10,10 @@
 The user-facing query surface (PRD §7.3): `atta search` with human and JSON output, `atta show` for single-asset detail, and `atta stats` for index health. The `--json` schema is a hard contract — it is the API the Raycast extension (M3) consumes — so it must match §7.3 exactly from day one. This completes the CLI needed for the M0 acceptance run.
 
 ## Acceptance Criteria
-- [ ] `uv run atta search "黑貓日曆 logo" --limit 20` prints ranked human-readable results (id, score, path, caption snippet); zh-Hant accepted as-is
-- [ ] `--json` emits exactly the §7.3 schema: `{"images": [{"id", "path", "caption", "score", "collection": {"id", "title"}}], "collections": [{"id", "title", "summary", "path", "score"}]}` — `collections` is always present (an empty array pre-M2; a collection `title` may be `null` before summarization), output is `jq`-parseable, nothing extra on stdout
-- [ ] `uv run atta show <asset_id>` prints caption, tags, OCR text, file path, collection, status, and error_msg (debugging surface for error rows)
-- [ ] `uv run atta stats` prints: asset counts by status (done/pending/processing/error), queue depth from `jobs`, collection count (and how many summarized), DB file size
+- [x] `uv run atta search "黑貓日曆 logo" --limit 20` prints ranked human-readable results (id, score, path, caption snippet); zh-Hant accepted as-is
+- [x] `--json` emits exactly the §7.3 schema: `{"images": [{"id", "path", "caption", "score", "collection": {"id", "title"}}], "collections": [{"id", "title", "summary", "path", "score"}]}` — `collections` is always present (an empty array pre-M2; a collection `title` may be `null` before summarization), output is `jq`-parseable, nothing extra on stdout
+- [x] `uv run atta show <asset_id>` prints caption, tags, OCR text, file path, collection, status, and error_msg (debugging surface for error rows)
+- [x] `uv run atta stats` prints: asset counts by status (done/pending/processing/error), queue depth from `jobs`, collection count (and how many summarized), DB file size
 
 ## Implementation Notes
 - Files: CLI wiring in `src/atta/cli.py`, output formatting in `src/atta/output.py` (or inline), `tests/test_cli_search.py`
