@@ -1,10 +1,10 @@
 # [TICKET-013] Search Route A — FTS5/BM25
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #012
+- Requires: #012 ✅
 
 ## Description
 The first of three retrieval routes (PRD §7.1 Route A): BM25 full-text search over `assets_fts` (caption, ocr_text, tags, file_name) and `collections_fts` (title, summary, tags, folder_path). FTS is the precision route for exact words — filenames, OCR'd screenshot text, English caption terms. It deliberately ships before the vector routes so each route can be validated in isolation (and later ablated in the §10 benchmark).
