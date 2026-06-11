@@ -4,7 +4,7 @@
 `blocked`
 
 ## Dependencies
-- Requires: #003, #005
+- Requires: #003 ✅, #005
 
 ## Description
 Tickets 001–005 built the non-ML skeleton: package + CLI, the SQLite schema with FTS5/sqlite-vec, the model registry, the watch list + scanner, and hash/metadata extraction. This checkpoint verifies all of that plumbing end-to-end before the slow-to-iterate model tickets (007–009) begin.

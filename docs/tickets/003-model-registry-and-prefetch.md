@@ -1,7 +1,7 @@
 # [TICKET-003] Model Registry & Prefetch
 
 ## Status
-`pending`
+`done`
 
 ## Dependencies
 - Requires: #001 ✅
@@ -12,10 +12,10 @@ One module that pins every model the system uses, plus CLI commands to prefetch 
 Downloading weights is not a cloud dependency: PRD §1 forbids uploading images and cloud inference APIs, not fetching open weights once.
 
 ## Acceptance Criteria
-- [ ] `src/atta/models/registry.py` maps logical roles → pinned HF repo ids per PRD §8: `caption` → Qwen2.5-VL-7B-Instruct 4-bit (mlx-community), `text_embed` → BGE-M3, `image_embed` → SigLIP 2; the mapping is data, so roles/candidates can be added without touching callers
-- [ ] `uv run atta models download` prefetches all registered models into the local HF cache with progress output; re-running skips models already present
-- [ ] `uv run atta models status` lists each role: repo id, downloaded yes/no, on-disk size, cache path — and works fully offline
-- [ ] With weights missing and network off, commands fail with one clear actionable message (download command to run), not a stack trace
+- [x] `src/atta/models/registry.py` maps logical roles → pinned HF repo ids per PRD §8: `caption` → Qwen2.5-VL-7B-Instruct 4-bit (mlx-community), `text_embed` → BGE-M3, `image_embed` → SigLIP 2; the mapping is data, so roles/candidates can be added without touching callers
+- [x] `uv run atta models download` prefetches all registered models into the local HF cache with progress output; re-running skips models already present
+- [x] `uv run atta models status` lists each role: repo id, downloaded yes/no, on-disk size, cache path — and works fully offline
+- [x] With weights missing and network off, commands fail with one clear actionable message (download command to run), not a stack trace
 
 ## Implementation Notes
 - Files: `src/atta/models/registry.py`, `src/atta/models/__init__.py`, CLI wiring in `src/atta/cli.py`
