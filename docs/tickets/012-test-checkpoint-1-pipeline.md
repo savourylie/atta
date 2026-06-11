@@ -1,10 +1,10 @@
 # [TICKET-012] TEST: Checkpoint 1 — Pipeline Gate
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #011
+- Requires: #011 ✅
 
 ## Description
 Tickets 007–011 delivered the full per-image enrichment pipeline (caption → OCR → embeddings → transactional write) and the manual `atta index` command. This checkpoint runs it end-to-end on a small real folder and inspects what actually landed in the DB.
