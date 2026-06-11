@@ -41,6 +41,28 @@ def main(
     """atta — find your images by what's in them, not what they're named."""
 
 
+def _open_index():
+    """Open an already-initialized atta.db, or raise AttaError telling the user to init.
+
+    Used by every command that reads/writes the index (but not ``init`` itself,
+    which creates it). Avoids a raw "no such table" traceback on a fresh machine.
+    """
+    from atta import db
+    from atta.errors import AttaError
+
+    path = db.resolve_db_path()
+    if not path.exists():
+        raise AttaError(f"no atta index at {path} — run `atta init` first.")
+    conn = db.get_db(path)
+    initialized = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='watched_folders'"
+    ).fetchone()
+    if initialized is None:
+        conn.close()
+        raise AttaError(f"atta index at {path} is not initialized — run `atta init` first.")
+    return conn
+
+
 @app.command()
 def init() -> None:
     """Create (or verify) the atta index database. Idempotent.
@@ -139,6 +161,77 @@ def models_status() -> None:
     if any(not row.downloaded for row in rows):
         typer.echo("")
         typer.echo("Some models are not downloaded. Run `atta models download` to fetch them.")
+
+
+# --- `atta watch ...` -------------------------------------------------------
+
+watch_app = typer.Typer(
+    name="watch",
+    help="Manage the folders atta watches and indexes.",
+    no_args_is_help=True,
+)
+app.add_typer(watch_app)
+
+
+@watch_app.command("add")
+def watch_add(path: str = typer.Argument(..., help="Folder to watch (e.g. ~/Pictures).")) -> None:
+    """Add a folder to the watch list. Stored absolute, ~-expanded, resolved."""
+    from atta import watch
+    from atta.errors import AttaError
+
+    try:
+        conn = _open_index()
+        try:
+            folder = watch.add_watch(conn, path)
+        finally:
+            conn.close()
+    except AttaError as exc:
+        typer.secho(f"atta watch add: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"Watching {folder}")
+
+
+@watch_app.command("list")
+def watch_list() -> None:
+    """List watched folders."""
+    from atta import watch
+    from atta.errors import AttaError
+
+    try:
+        conn = _open_index()
+        try:
+            folders = watch.list_watches(conn)
+        finally:
+            conn.close()
+    except AttaError as exc:
+        typer.secho(f"atta watch list: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    if not folders:
+        typer.echo("No watched folders. Add one with `atta watch add <path>`.")
+        return
+    for folder in folders:
+        typer.echo(str(folder))
+
+
+@watch_app.command("remove")
+def watch_remove(
+    path: str = typer.Argument(..., help="Folder to stop watching."),
+) -> None:
+    """Stop watching a folder. Already-indexed assets are retained."""
+    from atta import watch
+    from atta.errors import AttaError
+
+    try:
+        conn = _open_index()
+        try:
+            folder = watch.remove_watch(conn, path)
+        finally:
+            conn.close()
+    except AttaError as exc:
+        typer.secho(f"atta watch remove: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"Stopped watching {folder}")
 
 
 if __name__ == "__main__":
