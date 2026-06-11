@@ -1,10 +1,10 @@
 # [TICKET-002] SQLite Schema & `atta init`
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #001
+- Requires: #001 ✅
 
 ## Description
 Create the single SQLite database that is Atta's only state ("單一真相", PRD §4): the §5 DDL verbatim (assets, collections, both FTS5 tables, three sqlite-vec `vec0` tables) plus three state tables the PRD requires but doesn't spell out — `watched_folders` (watch list), `jobs` (the work queue §4 says lives in atta.db), and `meta` (schema version + default settings, per §7.3 "`atta init` 建 DB、寫入預設設定"). Everything downstream reads and writes through this module, so decisions here (contentless-delete FTS, version pins) ripple everywhere.

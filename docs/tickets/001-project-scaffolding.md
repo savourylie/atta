@@ -1,7 +1,7 @@
 # [TICKET-001] Project Scaffolding
 
 ## Status
-`pending`
+`done`
 
 ## Dependencies
 - Requires: None
@@ -12,10 +12,10 @@ Bootstrap the `atta` Python project so every later ticket has a place to land. T
 Per PRD §8 the pipeline and search layers are Python (MLX ecosystem); the CLI is the product's fallback entry point (F6), so it is wired from day one.
 
 ## Acceptance Criteria
-- [ ] `uv sync` creates the venv and installs dev dependencies without error on Apple Silicon macOS
-- [ ] `uv run atta --help` prints CLI help (typer app registered via `[project.scripts]` in pyproject.toml), showing the app name and version
-- [ ] `uv run pytest` passes with at least one placeholder test, and `uv run ruff check .` passes clean
-- [ ] `.gitignore` covers the venv, `__pycache__`, `*.db`/`*.db-wal`/`*.db-shm`, and local artifacts; README stub describes the project in one paragraph
+- [x] `uv sync` creates the venv and installs dev dependencies without error on Apple Silicon macOS
+- [x] `uv run atta --help` prints CLI help (typer app registered via `[project.scripts]` in pyproject.toml), showing the app name and version
+- [x] `uv run pytest` passes with at least one placeholder test, and `uv run ruff check .` passes clean
+- [x] `.gitignore` covers the venv, `__pycache__`, `*.db`/`*.db-wal`/`*.db-shm`, and local artifacts; README stub describes the project in one paragraph
 
 ## Implementation Notes
 - Files: `pyproject.toml`, `src/atta/__init__.py`, `src/atta/cli.py`, `tests/test_smoke.py`, `.gitignore`, `README.md`

@@ -1,10 +1,10 @@
 # [TICKET-003] Model Registry & Prefetch
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #001
+- Requires: #001 ✅
 
 ## Description
 One module that pins every model the system uses, plus CLI commands to prefetch and inspect them. Atta needs at least three multi-GB weight sets (caption VLM, text embedding, image embedding; later a small summarizer/translator LLM). Without this ticket, the first `atta index` run stalls for tens of minutes downloading weights, and each model ticket (007–009) reinvents download/error plumbing. Centralizing here also gives §10 benchmarking a single place to register alternative candidates (Qwen3-VL, multilingual-e5) later.

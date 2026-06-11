@@ -7,10 +7,10 @@
 
 | Status        | Count |
 | ------------- | ----- |
-| ✅ Done        | 0     |
+| ✅ Done        | 1     |
 | 🔧 In Progress | 0     |
-| 📋 Pending     | 1     |
-| 🚫 Blocked     | 32    |
+| 📋 Pending     | 2     |
+| 🚫 Blocked     | 30    |
 | ⏸️ Deferred    | 0     |
 
 ---
@@ -22,9 +22,9 @@
 
 | #   | Ticket | Status | Depends On | Notes |
 | --- | ------ | ------ | ---------- | ----- |
-| 001 | [Project Scaffolding](./001-project-scaffolding.md) | `pending` | — | uv + Python 3.12, typer CLI stub |
-| 002 | [SQLite Schema & `atta init`](./002-sqlite-schema-and-init.md) | `blocked` | #001 | §5 DDL + watched_folders/jobs/meta; sqlite-vec pinned 0.1.9 |
-| 003 | [Model Registry & Prefetch](./003-model-registry-and-prefetch.md) | `blocked` | #001 | Pinned HF ids; `atta models download\|status` |
+| 001 | [Project Scaffolding](./001-project-scaffolding.md) | `done` | — | uv + Python 3.12, typer CLI stub |
+| 002 | [SQLite Schema & `atta init`](./002-sqlite-schema-and-init.md) | `pending` | #001 ✅ | §5 DDL + watched_folders/jobs/meta; sqlite-vec pinned 0.1.9 — Unblocked |
+| 003 | [Model Registry & Prefetch](./003-model-registry-and-prefetch.md) | `pending` | #001 ✅ | Pinned HF ids; `atta models download\|status` — Unblocked |
 | 004 | [Watch Config & Scanner](./004-watch-config-and-scanner.md) | `blocked` | #002 | `atta watch add\|list\|remove` + whitelist scanner |
 | 005 | [Hash & Metadata Extraction](./005-hash-and-metadata.md) | `blocked` | #004 | BLAKE3 idempotency key |
 | 006 | [**TEST: Checkpoint 0 — Foundation Gate**](./006-test-checkpoint-0-foundation.md) | `blocked` | #003, #005 | Gate: foundation plumbing |
