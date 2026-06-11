@@ -16,6 +16,7 @@ dependencies = [
     "mlx-vlm>=0.1",
     "pyobjc-framework-Vision>=10.0",
     "pyobjc-framework-Quartz>=10.0",
+    "torch>=2.2",
 ]
 
 [project.scripts]

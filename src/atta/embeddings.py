@@ -1,0 +1,156 @@
+"""Embedding stage (PRD §6.2 step 4) — text + image vectors for hybrid search.
+
+Two embedders, both run locally on torch/MPS (the ticket-sanctioned fallback —
+see the spike at the top of docs/tickets/009-embeddings-text-and-image.md):
+
+* **Text** — BGE-M3 (multilingual, 1024-d): the foundation of zh-Hant→English
+  retrieval (F5, §7.2 路徑甲). Dense vector = the CLS token, L2-normalized.
+* **Image** — SigLIP 2 so400m (1152-d): its multilingual text tower lets a
+  zh-Hant query embed directly against image vectors (search Route C).
+
+All vectors are L2-normalized so cosine similarity == inner product and
+sqlite-vec KNN uses a consistent distance. Models lazy-load on first use. If an
+embedding model ever changes, the vec tables just rebuild via ``atta index
+--force`` (disposability §1).
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+from pathlib import Path
+
+import numpy as np
+import pillow_heif
+
+from atta.models import registry
+from atta.schema import IMAGE_EMBED_DIM as IMAGE_DIM
+from atta.schema import TEXT_EMBED_DIM as TEXT_DIM
+
+# Let unsupported MPS ops fall back to CPU instead of erroring.
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+# So embed_image can open HEIC standalone (the pipeline also registers this).
+pillow_heif.register_heif_opener()
+
+log = logging.getLogger(__name__)
+
+# Dims are the schema's single source of truth (confirmed by the TICKET-009
+# spike: BGE-M3 = 1024, SigLIP 2 so400m = 1152). Re-exported here for callers.
+__all__ = [
+    "TEXT_DIM",
+    "IMAGE_DIM",
+    "OCR_TRUNCATE_CHARS",
+    "compose_document",
+    "embed_text",
+    "embed_image",
+    "embed_image_query",
+]
+
+# OCR truncation for the composite document (PRD leaves this unpinned).
+OCR_TRUNCATE_CHARS = 512
+
+_text_model: dict[str, tuple] = {}  # repo_id -> (tokenizer, model)
+_image_model: dict[str, tuple] = {}  # repo_id -> (processor, model)
+
+
+def compose_document(caption: str | None, tags, ocr_text: str | None) -> str:
+    """The text-side document: ``caption + "\\n" + tags + "\\n" + ocr_text[:N]`` (§6.2)."""
+    tag_str = ", ".join(tags) if isinstance(tags, (list, tuple)) else (tags or "")
+    ocr = (ocr_text or "")[:OCR_TRUNCATE_CHARS]
+    return f"{caption or ''}\n{tag_str}\n{ocr}"
+
+
+def embed_text(text: str) -> np.ndarray:
+    """Embed document text with BGE-M3 → L2-normalized ``float32[1024]``."""
+    import torch
+
+    tokenizer, model = _load_text()
+    inputs = tokenizer(
+        text, return_tensors="pt", truncation=True, max_length=512, padding=True
+    )
+    inputs = _to_device(inputs)
+    with torch.no_grad():
+        output = model(**inputs)
+    cls = output.last_hidden_state[:, 0]  # BGE-M3 dense vector = CLS token
+    return _l2(cls[0].float().cpu().numpy())
+
+
+def embed_image(path: Path | str) -> np.ndarray:
+    """Embed an image with the SigLIP 2 image encoder → L2-normalized ``float32[1152]``."""
+    import torch
+    from PIL import Image
+
+    processor, model = _load_image()
+    image = Image.open(path).convert("RGB")
+    inputs = _to_device(processor(images=image, return_tensors="pt"))
+    with torch.no_grad():
+        # pooler_output is the MAP-attention-pooled image embedding (1152-d);
+        # get_image_features returns the full output object in transformers 5.x.
+        pooled = model.vision_model(**inputs).pooler_output
+    return _l2(pooled[0].float().cpu().numpy())
+
+
+def embed_image_query(text: str) -> np.ndarray:
+    """Embed a query with the SigLIP 2 text tower → L2-normalized ``float32[1152]``.
+
+    Same vector space as :func:`embed_image`, so a (zh-Hant) query can retrieve
+    images directly (search Route C).
+    """
+    import torch
+
+    processor, model = _load_image()
+    inputs = _to_device(
+        processor(text=[text], return_tensors="pt", padding="max_length", max_length=64)
+    )
+    with torch.no_grad():
+        pooled = model.text_model(**inputs).pooler_output
+    return _l2(pooled[0].float().cpu().numpy())
+
+
+# --- internals -------------------------------------------------------------
+
+
+def _device() -> str:
+    override = os.environ.get("ATTA_EMBED_DEVICE")
+    if override:
+        return override
+    import torch
+
+    return "mps" if torch.backends.mps.is_available() else "cpu"
+
+
+def _to_device(inputs):
+    device = _device()
+    return {k: (v.to(device) if hasattr(v, "to") else v) for k, v in inputs.items()}
+
+
+def _l2(vec: np.ndarray) -> np.ndarray:
+    vec = vec.astype(np.float32)
+    norm = float(np.linalg.norm(vec))
+    return vec / norm if norm > 0 else vec
+
+
+def _load_text() -> tuple:
+    repo = registry.effective_repo_id("text_embed")
+    cached = _text_model.get(repo)
+    if cached is None:
+        from transformers import AutoModel, AutoTokenizer
+
+        tokenizer = AutoTokenizer.from_pretrained(repo)
+        model = AutoModel.from_pretrained(repo).to(_device()).eval()
+        cached = (tokenizer, model)
+        _text_model[repo] = cached
+    return cached
+
+
+def _load_image() -> tuple:
+    repo = registry.effective_repo_id("image_embed")
+    cached = _image_model.get(repo)
+    if cached is None:
+        from transformers import AutoModel, AutoProcessor
+
+        processor = AutoProcessor.from_pretrained(repo)
+        model = AutoModel.from_pretrained(repo).to(_device()).eval()
+        cached = (processor, model)
+        _image_model[repo] = cached
+    return cached

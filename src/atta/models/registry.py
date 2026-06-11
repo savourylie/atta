@@ -70,7 +70,7 @@ _DEFAULTS: dict[str, ModelSpec] = {
     ),
     "image_embed": ModelSpec(
         role="image_embed",
-        repo_id="google/siglip2-so400m-patch16-naflex",
+        repo_id="google/siglip2-so400m-patch14-384",
         description="Image embedding — SigLIP 2 so400m, multilingual text tower (PRD §8)",
         env_override="ATTA_MODEL_IMAGE_EMBED",
     ),
