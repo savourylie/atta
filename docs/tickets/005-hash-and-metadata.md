@@ -1,10 +1,10 @@
 # [TICKET-005] Hash & Metadata Extraction
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #004
+- Requires: #004 ✅
 
 ## Description
 Step 1 of the per-image pipeline (PRD §6.2): BLAKE3 content hash plus cheap metadata. The hash is the system's idempotency key (§4 冪等 — "以 file_hash 判斷是否處理過") and later the move-detection key (§6.1: same hash at a new path = move, not reprocess), so correctness here protects every later stage from rework.
