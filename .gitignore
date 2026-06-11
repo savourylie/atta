@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# uv / virtualenv
+.venv/
+
+# atta index (SQLite) — disposable, rebuilt from source files, never commit
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Build artifacts
+/dist/
+/build/
+
+# macOS
+.DS_Store
