@@ -82,10 +82,14 @@ def _fts_search(conn, table: str, query: str, limit: int) -> list[tuple[int, int
 
 @dataclass(frozen=True)
 class SearchResults:
-    """Hybrid search output — image and collection results kept separate (§7.2)."""
+    """Hybrid search output — image and collection results kept separate (§7.2).
 
-    images: list[int]  # ordered asset ids, top-20
-    collections: list[int]  # ordered collection ids, top-3
+    Each entry is ``(id, rrf_score)`` ordered best-first. RRF scores are small
+    floats, not probabilities — for display/sorting only.
+    """
+
+    images: list[tuple[int, float]]  # (asset_id, score), top-20
+    collections: list[tuple[int, float]]  # (collection_id, score), top-3
 
 
 def search_vec_text_assets(conn, query: str, limit: int = DEFAULT_LIMIT) -> list[tuple[int, int]]:
@@ -174,6 +178,6 @@ def search(
     fused_images = rrf_fuse(image_rankings)
     fused_collections = rrf_fuse(collection_rankings)
     return SearchResults(
-        images=[doc_id for doc_id, _ in fused_images[:image_limit]],
-        collections=[doc_id for doc_id, _ in fused_collections[:collection_limit]],
+        images=fused_images[:image_limit],
+        collections=fused_collections[:collection_limit],
     )

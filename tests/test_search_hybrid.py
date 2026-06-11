@@ -134,7 +134,7 @@ def test_zh_hant_retrieves_black_cat_via_vectors_though_fts_misses(seeded):
     # but the hybrid search surfaces it via the vector routes (F5).
     results = search(seeded, "黑貓")
     assert results.images, "expected image results"
-    assert results.images[0] == 1, results.images
+    assert results.images[0][0] == 1, results.images  # (asset_id, score) — id first
 
 
 @pytest.mark.slow

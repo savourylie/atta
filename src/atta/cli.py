@@ -288,5 +288,92 @@ def reindex() -> None:
     _run_index(force=True)
 
 
+# --- `atta search` / `show` / `stats` ---------------------------------------
+
+
+@app.command()
+def search(
+    query: str = typer.Argument(..., help="Search query (繁中 or English)."),
+    limit: int = typer.Option(20, "--limit", help="Max image results."),
+    json_output: bool = typer.Option(False, "--json", help="Emit the §7.3 JSON contract."),
+) -> None:
+    """Hybrid search (FTS + vectors) over the index.
+
+    Cold in-process path: loads embedding models per call (seconds). The warm
+    daemon socket path (sub-second, §7.2) arrives in TICKET-027.
+    """
+    import json as _json
+
+    from atta import output, pipeline
+    from atta import search as search_mod
+    from atta.errors import AttaError
+
+    try:
+        conn = _open_index()
+    except AttaError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+    try:
+        missing = pipeline.missing_models()
+        if missing:
+            typer.secho(
+                f"models not downloaded: {', '.join(missing)} — run `atta models download`",
+                fg=typer.colors.RED,
+                err=True,
+            )
+            raise typer.Exit(code=1)
+        results = search_mod.search(conn, query, image_limit=limit)
+        if json_output:
+            # Only the JSON goes to stdout — keep it jq-parseable for Raycast.
+            typer.echo(_json.dumps(output.search_to_json(conn, results), ensure_ascii=False))
+        else:
+            for line in output.iter_search_human_lines(conn, results):
+                typer.echo(line)
+    finally:
+        conn.close()
+
+
+@app.command()
+def show(asset_id: int = typer.Argument(..., help="Asset id (from search results).")) -> None:
+    """Show full detail for one asset (caption, tags, OCR, path, status, error)."""
+    from atta import output
+    from atta.errors import AttaError
+
+    try:
+        conn = _open_index()
+    except AttaError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+    try:
+        detail = output.asset_detail(conn, asset_id)
+    finally:
+        conn.close()
+
+    if detail is None:
+        typer.secho(f"no asset with id {asset_id}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1)
+    for line in output.format_asset_detail(detail):
+        typer.echo(line)
+
+
+@app.command()
+def stats() -> None:
+    """Show index health: asset counts by status, queue depth, collections, DB size."""
+    from atta import output
+    from atta.errors import AttaError
+
+    try:
+        conn = _open_index()
+    except AttaError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+    try:
+        summary = output.gather_stats(conn)
+    finally:
+        conn.close()
+    for line in output.format_stats(summary):
+        typer.echo(line)
+
+
 if __name__ == "__main__":
     app()
