@@ -74,8 +74,10 @@ def _diff(conn, scanned) -> str | None:
     ).fetchone()
     if row is None:
         return "add"
-    if row["status"] != "done":
-        return "change"  # resume pending / retry error / force-reset
+    if row["status"] in ("pending", "processing"):
+        return "change"  # unfinished work (e.g. interrupted run) — always resume
+    # Terminal states (done, error): re-enqueue only if the file changed on disk, so a
+    # plain re-run is idempotent and a permanent error isn't retried forever (use --force).
     if row["file_size"] != scanned.size or not _mtime_close(row["modified_at"], scanned.mtime):
         return "change"  # mtime/size changed — pipeline re-confirms by hash and skips if unchanged
     return None

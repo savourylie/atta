@@ -135,6 +135,20 @@ def test_force_reprocesses_everything(conn, watched, monkeypatch):
     assert _fts_rowids(conn, "tag1") == set(range(1, 4))  # FTS rebuilt
 
 
+def test_unchanged_error_asset_not_retried(conn, watched, monkeypatch):
+    _stub_models(monkeypatch)
+    (watched / "broken.png").write_bytes(b"\x89PNG not a real image at all")
+    add_watch(conn, str(watched))
+
+    first = indexer.run_index(conn)
+    assert first.errors == 1  # the corrupt file
+    assert first.done == 3
+
+    second = indexer.run_index(conn)
+    assert second.enqueued == 0  # unchanged permanent error is not retried (use --force)
+    assert second.errors == 0
+
+
 def test_missing_models_raises(conn, watched, monkeypatch):
     monkeypatch.setattr(registry, "is_downloaded", lambda repo: False)
     add_watch(conn, str(watched))

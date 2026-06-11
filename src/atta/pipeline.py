@@ -178,19 +178,34 @@ def _write_done(conn, asset_id, file_path, caption_text, tags, ocr_text, text_ve
 
 
 def _record_error(conn, file_path: str, file_hash: str, message: str) -> int:
-    """Upsert an ``error`` asset for a file that failed before/around processing."""
+    """Upsert an ``error`` asset for a file that failed before/around processing.
+
+    Records file_size + modified_at (best-effort) so the indexer can tell an
+    unchanged permanent error from a changed file and avoid retrying it forever.
+    """
+    size, modified = _stat_best_effort(file_path)
     row = conn.execute(
         """
-        INSERT INTO assets (file_path, file_hash, mime_type, indexed_at, status, error_msg)
-        VALUES (?, ?, 'application/octet-stream', ?, 'error', ?)
+        INSERT INTO assets (file_path, file_hash, mime_type, file_size, modified_at,
+                            indexed_at, status, error_msg)
+        VALUES (?, ?, 'application/octet-stream', ?, ?, ?, 'error', ?)
         ON CONFLICT(file_path) DO UPDATE SET
-            status='error', error_msg=excluded.error_msg, indexed_at=excluded.indexed_at
+            status='error', error_msg=excluded.error_msg, indexed_at=excluded.indexed_at,
+            file_size=excluded.file_size, modified_at=excluded.modified_at
         RETURNING id
         """,
-        (file_path, file_hash, _now_iso(), message[:500]),
+        (file_path, file_hash, size, modified, _now_iso(), message[:500]),
     ).fetchone()
     conn.commit()
     return row[0]
+
+
+def _stat_best_effort(file_path: str) -> tuple[int | None, str | None]:
+    try:
+        st = Path(file_path).stat()
+    except OSError:
+        return None, None
+    return st.st_size, datetime.fromtimestamp(st.st_mtime, UTC).isoformat()
 
 
 def _mark_error(conn, asset_id: int, message: str) -> None:
