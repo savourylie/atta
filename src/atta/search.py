@@ -13,10 +13,18 @@ consumes rank order, not raw scores (§7.2: RRF is robust to heterogeneous score
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import dataclass
+
+import sqlite_vec
+
+from atta.schema import get_meta
 
 # Per-route candidate pool. The final top-20 / top-3 (§7.1) is applied after RRF
-# fusion in #014, so each route returns a generous pool of ranked candidates.
+# fusion, so each route returns a generous pool of ranked candidates.
 DEFAULT_LIMIT = 50
+
+# RRF fusion constant (§7.2 starting value — robust, no weight tuning).
+RRF_K = 60
 
 
 def build_fts_match(query: str) -> str | None:
@@ -67,3 +75,105 @@ def _fts_search(conn, table: str, query: str, limit: int) -> list[tuple[int, int
         # Any residual FTS5 syntax edge degrades to "no results", never an error.
         return []
     return [(row[0], rank) for rank, row in enumerate(rows, start=1)]
+
+
+# --- Route B (text vectors) and Route C (image vectors) — sqlite-vec KNN -----
+
+
+@dataclass(frozen=True)
+class SearchResults:
+    """Hybrid search output — image and collection results kept separate (§7.2)."""
+
+    images: list[int]  # ordered asset ids, top-20
+    collections: list[int]  # ordered collection ids, top-3
+
+
+def search_vec_text_assets(conn, query: str, limit: int = DEFAULT_LIMIT) -> list[tuple[int, int]]:
+    """Route B (assets): BGE-M3 query embedding → KNN over ``asset_text_vec``."""
+    from atta import embeddings
+
+    return _knn(conn, "asset_text_vec", "asset_id", embeddings.embed_text(query), limit)
+
+
+def search_vec_text_collections(
+    conn, query: str, limit: int = DEFAULT_LIMIT
+) -> list[tuple[int, int]]:
+    """Route B (collections): BGE-M3 query embedding → KNN over ``collection_vec``."""
+    from atta import embeddings
+
+    return _knn(conn, "collection_vec", "collection_id", embeddings.embed_text(query), limit)
+
+
+def search_vec_image_assets(conn, query: str, limit: int = DEFAULT_LIMIT) -> list[tuple[int, int]]:
+    """Route C: SigLIP 2 text-tower query embedding → KNN over ``asset_image_vec``."""
+    from atta import embeddings
+
+    return _knn(conn, "asset_image_vec", "asset_id", embeddings.embed_image_query(query), limit)
+
+
+def _knn(conn, table: str, id_col: str, qvec, limit: int) -> list[tuple[int, int]]:
+    """Brute-force KNN (sqlite-vec 0.1.9). Vectors are L2-normalized, so L2 nearest
+    == cosine most-similar. Returns ``[(id, rank)]`` rank 1-based, nearest first."""
+    if qvec is None or limit < 1:
+        return []
+    blob = sqlite_vec.serialize_float32(qvec.tolist() if hasattr(qvec, "tolist") else list(qvec))
+    # `table`/`id_col` are internal constants (never user input).
+    sql = f"SELECT {id_col} FROM {table} WHERE embedding MATCH ? AND k = ? ORDER BY distance"
+    try:
+        rows = conn.execute(sql, (blob, limit)).fetchall()
+    except sqlite3.OperationalError:
+        return []
+    return [(row[0], rank) for rank, row in enumerate(rows, start=1)]
+
+
+def rrf_fuse(rankings: list[list[tuple[int, int]]], k: int = RRF_K) -> list[tuple[int, float]]:
+    """Reciprocal Rank Fusion: ``score(d) = Σ_routes 1/(k + rank_r(d))``.
+
+    Merges heterogeneous per-route rank lists with no weight tuning (§7.2).
+    Returns ``[(id, score)]`` sorted by score descending, stable tie-broken by
+    ascending id (deterministic).
+    """
+    scores: dict[int, float] = {}
+    for ranking in rankings:
+        for doc_id, rank in ranking:
+            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)
+    return sorted(scores.items(), key=lambda item: (-item[1], item[0]))
+
+
+def search(
+    conn, query: str, *, image_limit: int | None = None, collection_limit: int | None = None
+) -> SearchResults:
+    """Hybrid search: fuse Routes A+B+C for images and A+B for collections (§7.1).
+
+    The query is embedded once. Image and collection results are fused and
+    truncated independently (defaults from ``meta``) and never interleaved.
+    """
+    if not query or not query.strip():
+        return SearchResults(images=[], collections=[])
+    if image_limit is None:
+        image_limit = int(get_meta(conn, "result_limit_images", "20"))
+    if collection_limit is None:
+        collection_limit = int(get_meta(conn, "result_limit_collections", "3"))
+
+    from atta import embeddings
+
+    text_qvec = embeddings.embed_text(query)
+    image_qvec = embeddings.embed_image_query(query)
+
+    image_rankings = [
+        search_fts_assets(conn, query, DEFAULT_LIMIT),  # Route A
+        _knn(conn, "asset_text_vec", "asset_id", text_qvec, DEFAULT_LIMIT),  # Route B
+        _knn(conn, "asset_image_vec", "asset_id", image_qvec, DEFAULT_LIMIT),  # Route C
+    ]
+    # Collections have no image vectors — Routes A + B only.
+    collection_rankings = [
+        search_fts_collections(conn, query, DEFAULT_LIMIT),
+        _knn(conn, "collection_vec", "collection_id", text_qvec, DEFAULT_LIMIT),
+    ]
+
+    fused_images = rrf_fuse(image_rankings)
+    fused_collections = rrf_fuse(collection_rankings)
+    return SearchResults(
+        images=[doc_id for doc_id, _ in fused_images[:image_limit]],
+        collections=[doc_id for doc_id, _ in fused_collections[:collection_limit]],
+    )
