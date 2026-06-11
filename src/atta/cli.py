@@ -375,5 +375,77 @@ def stats() -> None:
         typer.echo(line)
 
 
+# --- `atta ql` / `open` / `reveal` / `path` — F7 result actions --------------
+
+
+def _resolve_asset_path(asset_id: int):
+    """Return the on-disk Path for an asset, or raise AttaError (unknown id / missing file)."""
+    from pathlib import Path
+
+    from atta.errors import AttaError
+
+    conn = _open_index()
+    try:
+        row = conn.execute("SELECT file_path FROM assets WHERE id = ?", (asset_id,)).fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        raise AttaError(f"no asset with id {asset_id}")
+    path = Path(row[0])
+    if not path.exists():
+        raise AttaError(f"file missing on disk (deleted/moved since indexing): {path}")
+    return path
+
+
+def _action_path(asset_id: int):
+    """Resolve an asset's path, or print a clear error to stderr and exit 1."""
+    from atta.errors import AttaError
+
+    try:
+        return _resolve_asset_path(asset_id)
+    except AttaError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+
+def _run_action(cmd: list[str], *, suppress_stderr: bool = False) -> None:
+    import subprocess
+
+    stderr = subprocess.DEVNULL if suppress_stderr else None
+    try:
+        subprocess.run(cmd, stderr=stderr, check=False)
+    except FileNotFoundError as exc:
+        typer.secho(f"command not found: {cmd[0]}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+
+@app.command()
+def ql(asset_id: int = typer.Argument(..., help="Asset id to preview.")) -> None:
+    """Preview the asset in Quick Look (qlmanage -p)."""
+    path = _action_path(asset_id)
+    _run_action(["qlmanage", "-p", str(path)], suppress_stderr=True)
+
+
+@app.command("open")
+def open_asset(asset_id: int = typer.Argument(..., help="Asset id to open.")) -> None:
+    """Open the asset in the default app (open)."""
+    path = _action_path(asset_id)
+    _run_action(["open", str(path)])
+
+
+@app.command()
+def reveal(asset_id: int = typer.Argument(..., help="Asset id to reveal in Finder.")) -> None:
+    """Reveal the asset in Finder (open -R)."""
+    path = _action_path(asset_id)
+    _run_action(["open", "-R", str(path)])
+
+
+@app.command()
+def path(asset_id: int = typer.Argument(..., help="Asset id.")) -> None:
+    """Print the asset's absolute path alone on stdout (pipe to pbcopy)."""
+    asset_path = _action_path(asset_id)
+    typer.echo(str(asset_path))
+
+
 if __name__ == "__main__":
     app()
