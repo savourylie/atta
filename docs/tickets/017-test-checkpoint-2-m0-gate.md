@@ -1,10 +1,10 @@
 # [TICKET-017] TEST: Checkpoint 2 — M0 Gate: English Retrieval at ~500 Images
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #016
+- Requires: #016 ✅
 
 ## Description
 The PRD §9 M0 acceptance: index a ~500-image real test folder and verify that English `atta search` queries hit. Phase 1 is complete when this passes — pipeline, hybrid search, CLI surface, and result actions all working together at realistic scale for the first time.

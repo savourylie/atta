@@ -1,7 +1,7 @@
 # [TICKET-016] CLI Result Actions (Quick Look / Open / Reveal / Path)
 
 ## Status
-`pending`
+`done`
 
 ## Dependencies
 - Requires: #015 ✅
@@ -10,9 +10,9 @@
 The F7 result actions on the CLI: preview (Quick Look), open, Reveal in Finder, and copy file path. PRD F6 names "CLI + Quick Look" as the fallback entry point and §8 confirms the CLI is an entry in its own right — without this ticket, F7 actions would exist only in Raycast (M3) and the M0/M1 checkpoints would have no way to actually *look at* results. Deliberately dumb: thin subprocess wrappers around macOS built-ins.
 
 ## Acceptance Criteria
-- [ ] `uv run atta ql <asset_id>` opens the image in Quick Look (`qlmanage -p`)
-- [ ] `uv run atta open <asset_id>` opens it in the default app; `uv run atta reveal <asset_id>` reveals it in Finder (`open -R`)
-- [ ] `uv run atta path <asset_id>` prints the absolute path alone on stdout (pipeable to `pbcopy` — F7 複製檔案路徑); all four commands exit non-zero with a clear message for an unknown id or a file missing on disk
+- [x] `uv run atta ql <asset_id>` opens the image in Quick Look (`qlmanage -p`)
+- [x] `uv run atta open <asset_id>` opens it in the default app; `uv run atta reveal <asset_id>` reveals it in Finder (`open -R`)
+- [x] `uv run atta path <asset_id>` prints the absolute path alone on stdout (pipeable to `pbcopy` — F7 複製檔案路徑); all four commands exit non-zero with a clear message for an unknown id or a file missing on disk
 
 ## Implementation Notes
 - Files: CLI wiring in `src/atta/cli.py` (one small `_resolve_asset_path` helper), `tests/test_cli_actions.py`
