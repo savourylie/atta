@@ -7,10 +7,10 @@
 
 | Status        | Count |
 | ------------- | ----- |
-| ✅ Done        | 12    |
+| ✅ Done        | 13    |
 | 🔧 In Progress | 0     |
 | 📋 Pending     | 1     |
-| 🚫 Blocked     | 20    |
+| 🚫 Blocked     | 19    |
 | ⏸️ Deferred    | 0     |
 
 ---
@@ -34,8 +34,8 @@
 | 010 | [Pipeline Orchestrator & Write](./010-pipeline-orchestrator-and-write.md) | `done` | #007 ✅, #008 ✅, #009 ✅ | Single-transaction write; §4 降級 rules; real e2e verified |
 | 011 | [`atta index` Command](./011-atta-index-command.md) | `done` | #010 ✅ | Through jobs queue; `--force` rebuild; live verified |
 | 012 | [**TEST: Checkpoint 1 — Pipeline Gate**](./012-test-checkpoint-1-pipeline.md) | `done` | #011 ✅ | Gate: pipeline data quality — PASS (found+fixed idempotency bug) |
-| 013 | [Search Route A — FTS5/BM25](./013-search-fts-route.md) | `pending` | #012 ✅ | Unblocked |
-| 014 | [Search Routes B/C — Vectors + RRF](./014-search-vector-routes-and-rrf.md) | `blocked` | #013 | RRF k=60; top-20 / top-3 grouping |
+| 013 | [Search Route A — FTS5/BM25](./013-search-fts-route.md) | `done` | #012 ✅ | BM25; injection-safe MATCH escaping |
+| 014 | [Search Routes B/C — Vectors + RRF](./014-search-vector-routes-and-rrf.md) | `pending` | #013 ✅ | RRF k=60; top-20 / top-3 grouping — Unblocked |
 | 015 | [Search CLI, `--json`, `show`, `stats`](./015-search-cli-json-show-stats.md) | `blocked` | #014 | §7.3 JSON contract (Raycast API) |
 | 016 | [CLI Result Actions](./016-cli-result-actions.md) | `blocked` | #015 | `ql` / `open` / `reveal` / `path` (F6/F7 fallback) |
 | 017 | [**TEST: Checkpoint 2 — M0 Gate: English Retrieval**](./017-test-checkpoint-2-m0-gate.md) | `blocked` | #016 | Gate: Phase 1 (M0); golden set starts here |

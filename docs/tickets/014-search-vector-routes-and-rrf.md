@@ -1,10 +1,10 @@
 # [TICKET-014] Search Routes B/C — Vectors + RRF Fusion
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #013
+- Requires: #013 ✅
 
 ## Description
 The remaining retrieval routes and the fusion that makes search hybrid (PRD §7.1): Route B embeds the query with BGE-M3 and KNNs `asset_text_vec` + `collection_vec`; Route C embeds the query with SigLIP 2's multilingual text tower and KNNs `asset_image_vec`. Reciprocal Rank Fusion (k=60) merges the three routes — pinned by §7.2 as the starting fusion precisely because it needs no weight tuning and is robust to heterogeneous scores. This ticket completes F4 (hybrid search) and the machinery behind F5 (zh-Hant queries hitting English captions).
