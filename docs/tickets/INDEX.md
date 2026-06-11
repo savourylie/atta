@@ -7,10 +7,10 @@
 
 | Status        | Count |
 | ------------- | ----- |
-| ✅ Done        | 16    |
+| ✅ Done        | 17    |
 | 🔧 In Progress | 0     |
 | 📋 Pending     | 1     |
-| 🚫 Blocked     | 16    |
+| 🚫 Blocked     | 15    |
 | ⏸️ Deferred    | 0     |
 
 ---
@@ -38,13 +38,13 @@
 | 014 | [Search Routes B/C — Vectors + RRF](./014-search-vector-routes-and-rrf.md) | `done` | #013 ✅ | RRF k=60; top-20/top-3; F5 zh-Hant verified |
 | 015 | [Search CLI, `--json`, `show`, `stats`](./015-search-cli-json-show-stats.md) | `done` | #014 ✅ | §7.3 JSON contract (Raycast API); live verified |
 | 016 | [CLI Result Actions](./016-cli-result-actions.md) | `done` | #015 ✅ | `ql` / `open` / `reveal` / `path` (F6/F7 fallback) |
-| 017 | [**TEST: Checkpoint 2 — M0 Gate: English Retrieval**](./017-test-checkpoint-2-m0-gate.md) | `pending` | #016 ✅ | Gate: Phase 1 (M0); golden set starts here — Unblocked |
+| 017 | [**TEST: Checkpoint 2 — M0 Gate: English Retrieval**](./017-test-checkpoint-2-m0-gate.md) | `done` | #016 ✅ | Gate: Phase 1 (M0) — PASS; golden set drafted |
 
 ## Phase 2 — zh-Hant Queries + Benchmark (M1)
 
 | #   | Ticket | Status | Depends On | Notes |
 | --- | ------ | ------ | ---------- | ----- |
-| 018 | [Bench Harness & Golden Set Format](./018-bench-harness-and-golden-set.md) | `blocked` | #017 | Recall@10, MRR, per-type |
+| 018 | [Bench Harness & Golden Set Format](./018-bench-harness-and-golden-set.md) | `pending` | #017 ✅ | Recall@10, MRR, per-type — Unblocked |
 | 019 | [Bench Arm — Path 乙 (Query Translation)](./019-bench-path-b-translation-arm.md) | `blocked` | #018 | mlx-lm lands; bench-only flag |
 | 020 | [Bench Ablations & Report](./020-bench-ablations-and-report.md) | `blocked` | #019 | §10 對照組 + 變因隔離; markdown report |
 | 021 | [**TEST: Checkpoint 3 — M1 Gate: zh-Hant Quality**](./021-test-checkpoint-3-m1-gate.md) | `blocked` | #020 | Gate: Phase 2 (M1) — project kill-switch; needs user golden set |

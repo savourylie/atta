@@ -1,10 +1,10 @@
 # [TICKET-018] Bench Harness & Golden Set Format
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #017
+- Requires: #017 ✅
 
 ## Description
 `atta bench` (PRD §10): the measurement harness that decides the project's central open question (O2 — whether zh-Hant queries align well enough with English captions). Defines the golden-set file format and computes Recall@10 + MRR overall and per query type. M1 is benchmark-driven by design; this harness is also the raw material for the planned write-up (§10 產出).
