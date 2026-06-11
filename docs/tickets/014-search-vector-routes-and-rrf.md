@@ -1,7 +1,7 @@
 # [TICKET-014] Search Routes B/C — Vectors + RRF Fusion
 
 ## Status
-`pending`
+`done`
 
 ## Dependencies
 - Requires: #013 ✅
@@ -10,11 +10,11 @@
 The remaining retrieval routes and the fusion that makes search hybrid (PRD §7.1): Route B embeds the query with BGE-M3 and KNNs `asset_text_vec` + `collection_vec`; Route C embeds the query with SigLIP 2's multilingual text tower and KNNs `asset_image_vec`. Reciprocal Rank Fusion (k=60) merges the three routes — pinned by §7.2 as the starting fusion precisely because it needs no weight tuning and is robust to heterogeneous scores. This ticket completes F4 (hybrid search) and the machinery behind F5 (zh-Hant queries hitting English captions).
 
 ## Acceptance Criteria
-- [ ] Route B: `query → embed_text → KNN` over `asset_text_vec` and `collection_vec` using sqlite-vec 0.1.9 syntax (`WHERE embedding MATCH ? AND k = ?`, query serialized via `serialize_float32`)
-- [ ] Route C: `query → embed_image_query (SigLIP 2 text tower) → KNN` over `asset_image_vec`
-- [ ] `rrf_fuse(rankings, k=60)` merges per-route rank lists deterministically (stable tie-break by id); unit-tested on synthetic rankings including partial overlap and disjoint lists
-- [ ] `search(conn, query)` returns top-20 images and top-3 collections (§7.1 defaults from `meta`), grouped separately — image and collection results are never interleaved (§7.2)
-- [ ] zh-Hant fixture test: query 「黑貓」 retrieves the black-cat image via the vector routes even though FTS misses it (F5 end-to-end at module level)
+- [x] Route B: `query → embed_text → KNN` over `asset_text_vec` and `collection_vec` using sqlite-vec 0.1.9 syntax (`WHERE embedding MATCH ? AND k = ?`, query serialized via `serialize_float32`)
+- [x] Route C: `query → embed_image_query (SigLIP 2 text tower) → KNN` over `asset_image_vec`
+- [x] `rrf_fuse(rankings, k=60)` merges per-route rank lists deterministically (stable tie-break by id); unit-tested on synthetic rankings including partial overlap and disjoint lists
+- [x] `search(conn, query)` returns top-20 images and top-3 collections (§7.1 defaults from `meta`), grouped separately — image and collection results are never interleaved (§7.2)
+- [x] zh-Hant fixture test: query 「黑貓」 retrieves the black-cat image via the vector routes even though FTS misses it (F5 end-to-end at module level)
 
 ## Implementation Notes
 - Files: extend `src/atta/search.py`, `tests/test_search_hybrid.py`

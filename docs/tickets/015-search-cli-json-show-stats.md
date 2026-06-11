@@ -1,10 +1,10 @@
 # [TICKET-015] Search CLI, `--json` Contract, `show`, `stats`
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #014
+- Requires: #014 ✅
 
 ## Description
 The user-facing query surface (PRD §7.3): `atta search` with human and JSON output, `atta show` for single-asset detail, and `atta stats` for index health. The `--json` schema is a hard contract — it is the API the Raycast extension (M3) consumes — so it must match §7.3 exactly from day one. This completes the CLI needed for the M0 acceptance run.
