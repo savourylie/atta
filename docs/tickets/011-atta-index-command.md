@@ -1,10 +1,10 @@
 # [TICKET-011] `atta index` Command
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #010
+- Requires: #010 ✅
 
 ## Description
 The manual full-scan entry point (PRD §7.3): scan watched folders, diff against the DB, enqueue work into the `jobs` table, and drain it synchronously through the pipeline. Routing even the manual command through the queue makes `atta stats` queue-depth truthful from M0 and means the M2 daemon reuses this exact path (§4: the work queue lives in atta.db). Also creates collection rows — folders are first-class from day one (§1: collection-level meaning equals image-level) even though AI summaries only arrive in M2.

@@ -1,7 +1,7 @@
 # [TICKET-010] Pipeline Orchestrator & Transactional Write
 
 ## Status
-`pending`
+`done`
 
 ## Dependencies
 - Requires: #007 ✅, #008 ✅, #009 ✅
@@ -10,11 +10,11 @@
 Joins the per-image stages (hash/metadata → caption → OCR → embed) and lands results in the DB — assets row, FTS row, and both vec rows — in a single transaction (PRD §6.2 step 5). Owns the asset status lifecycle (`pending → processing → done | error`) and the §4 降級 rules: one bad image must never kill a run, and a model that fails to load must degrade gracefully (record errors, skip, continue) rather than crash. This module is the heart that `atta index` (#011) and the daemon (#022/#024) both drive.
 
 ## Acceptance Criteria
-- [ ] `process_image(conn, path)` runs the full §6.2 stage sequence and writes assets + assets_fts + asset_text_vec + asset_image_vec atomically — a failure mid-write rolls back everything and records `status='error'` + `error_msg`
-- [ ] Idempotent by hash (§4): a file whose `file_hash` already has a `done` asset is skipped without model calls; status transitions are persisted (`processing` visible mid-run)
-- [ ] Degradation (§4): a per-image exception marks that asset `error` and the run continues to the next image; a model-load failure marks remaining work `error` with a clear message and returns cleanly — no crash path
-- [ ] Tiny-image path (<64 px): caption/tags stay NULL (skip per §6.2), OCR + image embedding still run, text embedding only if there is any text — asset ends `done`
-- [ ] FTS row carries: caption, ocr_text, tags as space-joined plain words (stripped of JSON punctuation), file_name = basename; `assets.tags` keeps the JSON array form
+- [x] `process_image(conn, path)` runs the full §6.2 stage sequence and writes assets + assets_fts + asset_text_vec + asset_image_vec atomically — a failure mid-write rolls back everything and records `status='error'` + `error_msg`
+- [x] Idempotent by hash (§4): a file whose `file_hash` already has a `done` asset is skipped without model calls; status transitions are persisted (`processing` visible mid-run)
+- [x] Degradation (§4): a per-image exception marks that asset `error` and the run continues to the next image; a model-load failure marks remaining work `error` with a clear message and returns cleanly — no crash path
+- [x] Tiny-image path (<64 px): caption/tags stay NULL (skip per §6.2), OCR + image embedding still run, text embedding only if there is any text — asset ends `done`
+- [x] FTS row carries: caption, ocr_text, tags as space-joined plain words (stripped of JSON punctuation), file_name = basename; `assets.tags` keeps the JSON array form
 
 ## Implementation Notes
 - Files: `src/atta/pipeline.py`, `tests/test_pipeline.py` (model stages mocked for fast tests; one `slow` end-to-end test)
