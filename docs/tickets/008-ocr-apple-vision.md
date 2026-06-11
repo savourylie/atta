@@ -1,7 +1,7 @@
 # [TICKET-008] OCR via Apple Vision
 
 ## Status
-`pending`
+`done`
 
 ## Dependencies
 - Requires: #006 ✅
@@ -10,10 +10,10 @@
 The OCR stage (PRD §6.2 step 3): Apple Vision's `VNRecognizeTextRequest` through pyobjc, recognizing zh-Hant + English, keeping the original language (§5 `ocr_text` comment). Screenshots are a huge share of a real image library and their retrieval hits come mostly from OCR text (§6.2), so this cheap, fully-offline system framework punches far above its weight.
 
 ## Acceptance Criteria
-- [ ] `ocr(path)` returns the recognized text (newline-joined observations) using `VNRecognizeTextRequest` with `recognitionLanguages = ["zh-Hant", "en"]`, accurate recognition level, and language correction enabled
-- [ ] A zh-Hant screenshot fixture yields its expected substrings; an English screenshot fixture likewise (fixtures checked into `tests/fixtures/`)
-- [ ] Any Vision/IO failure returns an empty string with a logged warning — never raises into the pipeline
-- [ ] Works fully offline with no model download (system framework); a photo with no text returns an empty string, not noise
+- [x] `ocr(path)` returns the recognized text (newline-joined observations) using `VNRecognizeTextRequest` with `recognitionLanguages = ["zh-Hant", "en"]`, accurate recognition level, and language correction enabled
+- [x] A zh-Hant screenshot fixture yields its expected substrings; an English screenshot fixture likewise (fixtures checked into `tests/fixtures/`)
+- [x] Any Vision/IO failure returns an empty string with a logged warning — never raises into the pipeline
+- [x] Works fully offline with no model download (system framework); a photo with no text returns an empty string, not noise
 
 ## Implementation Notes
 - Files: `src/atta/ocr.py`, `tests/test_ocr.py` + two screenshot fixtures
