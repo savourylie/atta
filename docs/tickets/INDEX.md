@@ -7,10 +7,10 @@
 
 | Status        | Count |
 | ------------- | ----- |
-| ✅ Done        | 8     |
+| ✅ Done        | 9     |
 | 🔧 In Progress | 0     |
 | 📋 Pending     | 1     |
-| 🚫 Blocked     | 24    |
+| 🚫 Blocked     | 23    |
 | ⏸️ Deferred    | 0     |
 
 ---
@@ -30,8 +30,8 @@
 | 006 | [**TEST: Checkpoint 0 — Foundation Gate**](./006-test-checkpoint-0-foundation.md) | `done` | #003 ✅, #005 ✅ | Gate: foundation plumbing — PASS |
 | 007 | [Captioning via mlx-vlm](./007-captioning-mlx-vlm.md) | `done` | #006 ✅ | Qwen2.5-VL-7B 4-bit; caption + tags JSON; ~4.2s/img |
 | 008 | [OCR via Apple Vision](./008-ocr-apple-vision.md) | `done` | #006 ✅ | zh-Hant + en; live Vision verified |
-| 009 | [Embeddings — Text & Image](./009-embeddings-text-and-image.md) | `pending` | #006 ✅ | BGE-M3 + SigLIP 2; MLX-availability spike first — Unblocked |
-| 010 | [Pipeline Orchestrator & Write](./010-pipeline-orchestrator-and-write.md) | `blocked` | #007 ✅, #008 ✅, #009 | Single-transaction write; §4 降級 rules |
+| 009 | [Embeddings — Text & Image](./009-embeddings-text-and-image.md) | `done` | #006 ✅ | BGE-M3 + SigLIP 2 (patch14-384); spike done, zh-Hant ranking verified |
+| 010 | [Pipeline Orchestrator & Write](./010-pipeline-orchestrator-and-write.md) | `pending` | #007 ✅, #008 ✅, #009 ✅ | Single-transaction write; §4 降級 rules — Unblocked |
 | 011 | [`atta index` Command](./011-atta-index-command.md) | `blocked` | #010 | Through jobs queue; `--force` rebuild |
 | 012 | [**TEST: Checkpoint 1 — Pipeline Gate**](./012-test-checkpoint-1-pipeline.md) | `blocked` | #011 | Gate: pipeline data quality |
 | 013 | [Search Route A — FTS5/BM25](./013-search-fts-route.md) | `blocked` | #012 | |

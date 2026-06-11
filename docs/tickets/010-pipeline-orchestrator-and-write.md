@@ -1,10 +1,10 @@
 # [TICKET-010] Pipeline Orchestrator & Transactional Write
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #007 ✅, #008 ✅, #009
+- Requires: #007 ✅, #008 ✅, #009 ✅
 
 ## Description
 Joins the per-image stages (hash/metadata → caption → OCR → embed) and lands results in the DB — assets row, FTS row, and both vec rows — in a single transaction (PRD §6.2 step 5). Owns the asset status lifecycle (`pending → processing → done | error`) and the §4 降級 rules: one bad image must never kill a run, and a model that fails to load must degrade gracefully (record errors, skip, continue) rather than crash. This module is the heart that `atta index` (#011) and the daemon (#022/#024) both drive.
