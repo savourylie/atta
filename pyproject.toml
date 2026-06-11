@@ -9,6 +9,7 @@ authors = [{ name = "Calvin Ku" }]
 dependencies = [
     "typer>=0.12",
     "sqlite-vec==0.1.9",
+    "huggingface-hub>=0.24",
 ]
 
 [project.scripts]

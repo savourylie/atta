@@ -20,6 +20,8 @@ from pathlib import Path
 
 import sqlite_vec
 
+from atta.errors import AttaError
+
 __all__ = ["AttaError", "default_db_path", "get_db", "resolve_db_path"]
 
 # sqlite-vec is pinned to 0.1.9 (PRD §8). vec_version() returns e.g. "v0.1.9".
@@ -28,10 +30,6 @@ REQUIRED_VEC_VERSION = "0.1.9"
 MIN_SQLITE_VERSION = (3, 43, 0)
 
 _BUSY_TIMEOUT_MS = 5000
-
-
-class AttaError(RuntimeError):
-    """A user-facing atta failure carrying an actionable message."""
 
 
 def default_db_path() -> Path:

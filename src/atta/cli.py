@@ -70,5 +70,76 @@ def init() -> None:
     typer.echo(f"Schema version: {SCHEMA_VERSION}")
 
 
+# --- `atta models ...` ------------------------------------------------------
+
+models_app = typer.Typer(
+    name="models",
+    help="Manage atta's local model weights (download / status).",
+    no_args_is_help=True,
+)
+app.add_typer(models_app)
+
+
+def _human_size(num_bytes: int | None) -> str:
+    if not num_bytes:
+        return "-"
+    size = float(num_bytes)
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if size < 1024 or unit == "TB":
+            return f"{size:.1f}{unit}" if unit != "B" else f"{int(size)}B"
+        size /= 1024
+    return f"{size:.1f}TB"
+
+
+@models_app.command("download")
+def models_download() -> None:
+    """Prefetch all registered models into the local Hugging Face cache.
+
+    Models already present are skipped. Expect several GB on first run — do it
+    on good wifi.
+    """
+    from atta.errors import AttaError
+    from atta.models import registry
+
+    failed = False
+    for spec in registry.all_specs():
+        repo_id = registry.effective_repo_id(spec.role)
+        if registry.is_downloaded(repo_id):
+            typer.echo(f"✓ {spec.role:<12} {repo_id}  (already present)")
+            continue
+        typer.echo(f"↓ {spec.role:<12} {repo_id}  downloading …")
+        try:
+            registry.download(repo_id)
+        except AttaError as exc:
+            typer.secho(f"✗ {spec.role:<12} {exc}", fg=typer.colors.RED, err=True)
+            failed = True
+            continue
+        typer.echo(f"✓ {spec.role:<12} {repo_id}  done")
+
+    if failed:
+        raise typer.Exit(code=1)
+
+
+@models_app.command("status")
+def models_status() -> None:
+    """List each model role: repo id, downloaded?, on-disk size, cache path.
+
+    Works fully offline — it only scans the local Hugging Face cache.
+    """
+    from atta.models import registry
+
+    rows = registry.status_all()
+    for row in rows:
+        mark = "✓" if row.downloaded else "·"
+        flag = "yes" if row.downloaded else "no"
+        typer.echo(
+            f"{mark} {row.role:<12} {row.repo_id:<48} {flag:<3} "
+            f"{_human_size(row.size_bytes):>9}  {row.cache_path or ''}"
+        )
+    if any(not row.downloaded for row in rows):
+        typer.echo("")
+        typer.echo("Some models are not downloaded. Run `atta models download` to fetch them.")
+
+
 if __name__ == "__main__":
     app()
