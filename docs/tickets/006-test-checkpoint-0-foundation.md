@@ -1,7 +1,7 @@
 # [TICKET-006] TEST: Checkpoint 0 — Foundation Gate
 
 ## Status
-`pending`
+`done`
 
 ## Dependencies
 - Requires: #003 ✅, #005 ✅
@@ -12,11 +12,11 @@ Tickets 001–005 built the non-ML skeleton: package + CLI, the SQLite schema wi
 This is a gate: extension loading, SQLite version, and schema shape are the things that are painful to discover broken later (every pipeline ticket writes through them). Nothing past this ticket starts until every criterion passes.
 
 ## Acceptance Criteria
-- [ ] Fresh-clone flow passes: `uv sync && uv run atta init && uv run atta watch add <fixtures dir>` — then `uv run atta init` again reports already-initialized (idempotent, no error)
-- [ ] `sqlite3 <db> ".tables"` shows all 10 tables (assets, collections, assets_fts, collections_fts, asset_text_vec, asset_image_vec, collection_vec, watched_folders, jobs, meta); `PRAGMA journal_mode` returns `wal`
-- [ ] `SELECT vec_version()` through the app's own connection helper returns `v0.1.9`
-- [ ] Scanner over the fixture tree finds exactly the whitelisted images (including an uppercase `.HEIC`), skipping hidden files and dot-directories
-- [ ] `uv run pytest` and `uv run ruff check .` are green; `uv run atta models status` renders all three roles offline (downloading the weights themselves may be deferred to overnight before Checkpoint 1)
+- [x] Fresh-clone flow passes: `uv sync && uv run atta init && uv run atta watch add <fixtures dir>` — then `uv run atta init` again reports already-initialized (idempotent, no error)
+- [x] `sqlite3 <db> ".tables"` shows all 10 tables (assets, collections, assets_fts, collections_fts, asset_text_vec, asset_image_vec, collection_vec, watched_folders, jobs, meta); `PRAGMA journal_mode` returns `wal`
+- [x] `SELECT vec_version()` through the app's own connection helper returns `v0.1.9`
+- [x] Scanner over the fixture tree finds exactly the whitelisted images (including an uppercase `.HEIC`), skipping hidden files and dot-directories
+- [x] `uv run pytest` and `uv run ruff check .` are green; `uv run atta models status` renders all three roles offline (downloading the weights themselves may be deferred to overnight before Checkpoint 1)
 
 ## Implementation Notes
 - This is a manual test execution ticket — no code changes unless bugs are found during testing.

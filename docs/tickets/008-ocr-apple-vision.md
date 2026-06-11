@@ -1,10 +1,10 @@
 # [TICKET-008] OCR via Apple Vision
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #006
+- Requires: #006 ✅
 
 ## Description
 The OCR stage (PRD §6.2 step 3): Apple Vision's `VNRecognizeTextRequest` through pyobjc, recognizing zh-Hant + English, keeping the original language (§5 `ocr_text` comment). Screenshots are a huge share of a real image library and their retrieval hits come mostly from OCR text (§6.2), so this cheap, fully-offline system framework punches far above its weight.

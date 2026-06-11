@@ -1,10 +1,10 @@
 # [TICKET-009] Embeddings — Text & Image
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #006
+- Requires: #006 ✅
 
 ## Description
 The embedding stage (PRD §6.2 step 4) and the foundation of zh-Hant→English retrieval (F5, §7.2 路徑甲): a multilingual text embedder (BGE-M3, 1024-d) over the composite document text, and SigLIP 2 for image vectors — chosen specifically for its multilingual text tower (§8), which lets a zh-Hant query embed directly against image vectors (search Route C).

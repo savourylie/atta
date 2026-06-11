@@ -7,10 +7,10 @@
 
 | Status        | Count |
 | ------------- | ----- |
-| ✅ Done        | 5     |
+| ✅ Done        | 6     |
 | 🔧 In Progress | 0     |
-| 📋 Pending     | 1     |
-| 🚫 Blocked     | 27    |
+| 📋 Pending     | 3     |
+| 🚫 Blocked     | 24    |
 | ⏸️ Deferred    | 0     |
 
 ---
@@ -27,10 +27,10 @@
 | 003 | [Model Registry & Prefetch](./003-model-registry-and-prefetch.md) | `done` | #001 ✅ | Pinned HF ids; `atta models download\|status` |
 | 004 | [Watch Config & Scanner](./004-watch-config-and-scanner.md) | `done` | #002 ✅ | `atta watch add\|list\|remove` + whitelist scanner |
 | 005 | [Hash & Metadata Extraction](./005-hash-and-metadata.md) | `done` | #004 ✅ | BLAKE3 idempotency key |
-| 006 | [**TEST: Checkpoint 0 — Foundation Gate**](./006-test-checkpoint-0-foundation.md) | `pending` | #003 ✅, #005 ✅ | Gate: foundation plumbing — Unblocked |
-| 007 | [Captioning via mlx-vlm](./007-captioning-mlx-vlm.md) | `blocked` | #006 | Qwen2.5-VL-7B 4-bit; caption + tags JSON |
-| 008 | [OCR via Apple Vision](./008-ocr-apple-vision.md) | `blocked` | #006 | zh-Hant + en |
-| 009 | [Embeddings — Text & Image](./009-embeddings-text-and-image.md) | `blocked` | #006 | BGE-M3 + SigLIP 2; MLX-availability spike first |
+| 006 | [**TEST: Checkpoint 0 — Foundation Gate**](./006-test-checkpoint-0-foundation.md) | `done` | #003 ✅, #005 ✅ | Gate: foundation plumbing — PASS |
+| 007 | [Captioning via mlx-vlm](./007-captioning-mlx-vlm.md) | `pending` | #006 ✅ | Qwen2.5-VL-7B 4-bit; caption + tags JSON — Unblocked |
+| 008 | [OCR via Apple Vision](./008-ocr-apple-vision.md) | `pending` | #006 ✅ | zh-Hant + en — Unblocked |
+| 009 | [Embeddings — Text & Image](./009-embeddings-text-and-image.md) | `pending` | #006 ✅ | BGE-M3 + SigLIP 2; MLX-availability spike first — Unblocked |
 | 010 | [Pipeline Orchestrator & Write](./010-pipeline-orchestrator-and-write.md) | `blocked` | #007, #008, #009 | Single-transaction write; §4 降級 rules |
 | 011 | [`atta index` Command](./011-atta-index-command.md) | `blocked` | #010 | Through jobs queue; `--force` rebuild |
 | 012 | [**TEST: Checkpoint 1 — Pipeline Gate**](./012-test-checkpoint-1-pipeline.md) | `blocked` | #011 | Gate: pipeline data quality |

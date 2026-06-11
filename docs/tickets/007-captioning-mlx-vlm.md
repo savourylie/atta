@@ -1,10 +1,10 @@
 # [TICKET-007] Captioning via mlx-vlm
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #006
+- Requires: #006 ✅
 
 ## Description
 The VLM captioner (PRD §6.2 step 2): for each image, one English caption focused on searchable concrete nouns + style words, plus 5–10 tags, from the pinned Qwen2.5-VL-7B-Instruct 4-bit via mlx-vlm. Captions are the backbone of text-side retrieval — their quality is judged solely by retrieval contribution, not benchmark scores (§8). This is the slowest pipeline stage (≤3 s/image budget, §6.4) and the first MLX model integration.
