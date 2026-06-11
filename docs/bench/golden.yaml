@@ -1,0 +1,77 @@
+# Golden set (DRAFT) — zh-Hant query → expected images, for the §10 M1 benchmark.
+#
+# Seeded at the M0 gate (TICKET-017) from the synthetic ~100-image checkpoint
+# corpus so Checkpoint 3 (TICKET-021) has something to build on. The schema is
+# finalized in TICKET-018; the *real* golden set (Calvin's library, human-judged
+# expected images, 30–50 cases across query types) replaces these entries.
+#
+# `expected` lists image file basenames (stable across re-index, unlike asset
+# ids). Each case may have multiple correct images (PRD §10: 正解可多張).
+# Representative expected sets are listed here; TICKET-018/021 complete them.
+
+cases:
+  # --- object: shape + colour -------------------------------------------------
+  - id: 1
+    query: "紅色的圓形"
+    en: "red circle"
+    type: object
+    expected: [000_red_circle.png, 008_red_circle.png, 016_red_circle.png]
+  - id: 2
+    query: "綠色的長方形"
+    en: "green rectangle"
+    type: object
+    expected: [001_green_rectangle.png, 009_green_rectangle.png]
+  - id: 3
+    query: "藍色的三角形"
+    en: "blue triangle"
+    type: object
+    expected: [002_blue_triangle.png, 010_blue_triangle.png]
+  - id: 4
+    query: "紫色的圓形"
+    en: "purple circle"
+    type: object
+    expected: [004_purple_circle.png, 012_purple_circle.png]
+  - id: 5
+    query: "橘色的三角形"
+    en: "orange triangle"
+    type: object
+    expected: [006_orange_triangle.png, 014_orange_triangle.png]
+
+  # --- style: pattern ---------------------------------------------------------
+  - id: 6
+    query: "黃色的橫條紋"
+    en: "yellow horizontal stripes"
+    type: style
+    expected: [003_yellow_stripes.png, 011_yellow_stripes.png]
+  - id: 7
+    query: "粉紅色的條紋圖案"
+    en: "pink stripe pattern"
+    type: style
+    expected: [007_pink_stripes.png, 015_pink_stripes.png]
+
+  # --- screenshot text (OCR) --------------------------------------------------
+  - id: 8
+    query: "出口的標誌 EXIT"
+    en: "an EXIT sign"
+    type: screenshot_text
+    expected: [001_green_rectangle.png, 027_yellow_stripes.png]
+  - id: 9
+    query: "停止標誌 STOP"
+    en: "a STOP sign"
+    type: screenshot_text
+    expected: [006_orange_triangle.png, 032_red_circle.png]
+  - id: 10
+    query: "拍賣 五折 SALE"
+    en: "a SALE 50% sign"
+    type: screenshot_text
+    expected: [002_blue_triangle.png, 028_purple_circle.png]
+  - id: 11
+    query: "禁止停車 NO PARKING"
+    en: "a no-parking sign"
+    type: screenshot_text
+    expected: [004_purple_circle.png, 030_orange_triangle.png]
+  - id: 12
+    query: "免費 WIFI"
+    en: "a free wifi sign"
+    type: screenshot_text
+    expected: [005_teal_rectangle.png, 031_pink_stripes.png]
