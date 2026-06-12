@@ -66,6 +66,35 @@ def test_parse_caption_clamps_tags_to_ten():
     assert len(result.tags) == 10
 
 
+# --- salvage of truncated JSON (text-heavy images overflow max_tokens) ------
+
+
+def test_parse_caption_salvages_truncated_tags():
+    # caption value closed, tags array cut off mid-list (real meme failure mode).
+    raw = '{\n  "caption": "a joker meme about braces", "tags": ["joker", "batman"'
+    result = cap._parse_caption(raw)
+    assert result is not None
+    assert result.caption == "a joker meme about braces"
+    assert result.tags == ["joker", "batman"]
+    assert result.degraded is True
+    assert "{" not in result.caption and "caption" not in result.caption
+
+
+def test_parse_caption_salvages_truncated_caption_value():
+    # the caption string itself was cut off (no closing quote).
+    raw = '{\n  "caption": "deadpool, captain america, iron man, comic book, captain'
+    result = cap._parse_caption(raw)
+    assert result is not None
+    assert result.caption.startswith("deadpool, captain america")
+    assert "{" not in result.caption and '"caption"' not in result.caption
+    assert result.degraded is True
+
+
+def test_salvage_returns_none_without_caption_field():
+    assert cap._salvage_caption("total garbage, no json here") is None
+    assert cap._salvage_caption('{"tags": ["a"]}') is None
+
+
 # --- skip / retry / degrade (model seam stubbed) ---------------------------
 
 

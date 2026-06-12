@@ -14,6 +14,7 @@ scope (§3.2).
 from __future__ import annotations
 
 import mimetypes
+import warnings
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -107,7 +108,10 @@ def _hash_file(path: Path) -> str:
 
 def _read_header(path: Path) -> tuple[int | None, int | None, str | None, str | None]:
     try:
-        with Image.open(path) as img:
+        # PIL emits a UserWarning for corrupt-but-recoverable EXIF blocks; the image
+        # still reads fine, so silence the noise rather than spam it per file.
+        with warnings.catch_warnings(), Image.open(path) as img:
+            warnings.simplefilter("ignore")
             width, height = img.size  # lazy header read; first frame for animations
             pil_format = img.format
             exif_dt = _exif_datetime_original(img)

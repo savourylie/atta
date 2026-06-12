@@ -28,7 +28,9 @@ from atta.models import registry
 log = logging.getLogger(__name__)
 
 MIN_DIMENSION = 64  # px; images smaller than this on either side are skipped (§6.2)
-_MAX_TOKENS = 200
+# Headroom so the JSON object closes before the cap on text-heavy images (memes,
+# screenshots). Normal images stop at EOS well under this, so it costs nothing there.
+_MAX_TOKENS = 384
 _TEMPERATURE = 0.0
 
 # Fixed prompt. CHANGING THIS REQUIRES `atta index --force` to re-caption.
@@ -132,17 +134,60 @@ def _generate(repo_id: str, path: Path) -> str:
 
 def _parse_caption(raw: str) -> Caption | None:
     obj = _extract_json(raw)
-    if obj is None:
+    if obj is not None:
+        caption_text = obj.get("caption")
+        if isinstance(caption_text, str) and caption_text.strip():
+            raw_tags = obj.get("tags", [])
+            if not isinstance(raw_tags, list):
+                raw_tags = []
+            # Honor the documented 5-10 upper bound (§6.2); the model occasionally over-emits.
+            tags = [str(t).strip() for t in raw_tags if str(t).strip()][:10]
+            return Caption(caption=caption_text.strip(), tags=tags)
+    # Salvage a caption from malformed/truncated JSON (common on text-heavy images
+    # like memes that overflow max_tokens mid-object) so we never store raw JSON.
+    return _salvage_caption(raw)
+
+
+# Salvage regexes for truncated/invalid caption JSON.
+_CAPTION_CLOSED = re.compile(r'"caption"\s*:\s*"((?:[^"\\]|\\.)*)"', re.DOTALL)
+_CAPTION_OPEN = re.compile(r'"caption"\s*:\s*"(.*)$', re.DOTALL)
+_TAGS_BLOCK = re.compile(r'"tags"\s*:\s*\[(.*?)(?:\]|$)', re.DOTALL)
+_QUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"')
+
+
+def _salvage_caption(raw: str) -> Caption | None:
+    """Recover a clean caption (+ any parseable tags) from truncated/invalid JSON.
+
+    Returns a degraded :class:`Caption` with plain-text content, or ``None`` if
+    no caption field is present (the caller then degrades to cleaned raw text).
+    """
+    if not raw:
         return None
-    caption_text = obj.get("caption")
-    if not isinstance(caption_text, str) or not caption_text.strip():
+    closed = _CAPTION_CLOSED.search(raw)
+    if closed is not None:
+        caption = _unescape(closed.group(1))  # caption value closed; tags likely truncated
+    else:
+        opened = _CAPTION_OPEN.search(raw)  # caption value itself was cut off
+        if opened is None:
+            return None
+        caption = _unescape(opened.group(1))
+    if not caption:
         return None
-    raw_tags = obj.get("tags", [])
-    if not isinstance(raw_tags, list):
-        raw_tags = []
-    # Honor the documented 5-10 upper bound (§6.2); the model occasionally over-emits.
-    tags = [str(t).strip() for t in raw_tags if str(t).strip()][:10]
-    return Caption(caption=caption_text.strip(), tags=tags)
+    tags: list[str] = []
+    block = _TAGS_BLOCK.search(raw)
+    if block is not None:
+        tags = [t for t in (_unescape(q) for q in _QUOTED.findall(block.group(1))) if t][:10]
+    return Caption(caption=caption, tags=tags, degraded=True)
+
+
+def _unescape(text: str) -> str:
+    return (
+        text.replace('\\"', '"')
+        .replace("\\n", " ")
+        .replace("\\t", " ")
+        .replace("\\/", "/")
+        .strip()
+    )
 
 
 def _extract_json(raw: str) -> dict | None:
