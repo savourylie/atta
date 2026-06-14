@@ -24,6 +24,7 @@ from pathlib import Path
 from PIL import Image
 
 from atta.models import registry
+from atta.models.manager import MANAGER
 
 log = logging.getLogger(__name__)
 
@@ -40,7 +41,7 @@ CAPTION_PROMPT = (
     '{"caption": "<one sentence naming the concrete, searchable objects, text, '
     'people, and visual style>", "tags": ["tag1", "tag2", "..."]}\n'
     "Give 5 to 10 short lowercase tags (objects, style, colours, setting). Name "
-    "specific nouns (e.g. \"black cat\", \"wall calendar\", \"logo\") rather than "
+    'specific nouns (e.g. "black cat", "wall calendar", "logo") rather than '
     "vague descriptions, and do not invent text that is not visible."
 )
 
@@ -62,9 +63,6 @@ class Skipped:
 
 
 CaptionResult = Caption | Skipped
-
-# Cache of (model, processor, config) keyed by resolved repo id (lazy-loaded).
-_loaded: dict[str, tuple] = {}
 
 
 def caption(path: Path | str) -> CaptionResult:
@@ -101,34 +99,31 @@ def _image_size(path: Path) -> tuple[int, int]:
 
 
 def _load(repo_id: str) -> tuple:
-    cached = _loaded.get(repo_id)
-    if cached is None:
-        from mlx_vlm import load
-        from mlx_vlm.utils import load_config
+    from mlx_vlm import load
+    from mlx_vlm.utils import load_config
 
-        model, processor = load(repo_id)
-        config = load_config(repo_id)
-        cached = (model, processor, config)
-        _loaded[repo_id] = cached
-    return cached
+    model, processor = load(repo_id)
+    config = load_config(repo_id)
+    return (model, processor, config)
 
 
 def _generate(repo_id: str, path: Path) -> str:
-    """Run the VLM once and return its raw text output."""
-    model, processor, config = _load(repo_id)
+    """Run the VLM once and return its raw text output (serialized + lazy-loaded)."""
     from mlx_vlm import generate
     from mlx_vlm.prompt_utils import apply_chat_template
 
-    formatted = apply_chat_template(processor, config, CAPTION_PROMPT, num_images=1)
-    result = generate(
-        model,
-        processor,
-        formatted,
-        image=[str(path)],  # str path; PIL reads the first frame of animations
-        max_tokens=_MAX_TOKENS,
-        temperature=_TEMPERATURE,
-        verbose=False,
-    )
+    with MANAGER.lock:  # one GPU job at a time across all models (§6.4)
+        model, processor, config = MANAGER.get("caption", lambda: _load(repo_id))
+        formatted = apply_chat_template(processor, config, CAPTION_PROMPT, num_images=1)
+        result = generate(
+            model,
+            processor,
+            formatted,
+            image=[str(path)],  # str path; PIL reads the first frame of animations
+            max_tokens=_MAX_TOKENS,
+            temperature=_TEMPERATURE,
+            verbose=False,
+        )
     return getattr(result, "text", str(result))
 
 
@@ -182,11 +177,7 @@ def _salvage_caption(raw: str) -> Caption | None:
 
 def _unescape(text: str) -> str:
     return (
-        text.replace('\\"', '"')
-        .replace("\\n", " ")
-        .replace("\\t", " ")
-        .replace("\\/", "/")
-        .strip()
+        text.replace('\\"', '"').replace("\\n", " ").replace("\\t", " ").replace("\\/", "/").strip()
     )
 
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 
 from atta.models import registry
+from atta.models.manager import MANAGER
 
 log = logging.getLogger(__name__)
 
@@ -32,9 +33,6 @@ _TRANSLATE_PROMPT = (
     "line — no quotes, no explanation, no preamble. If it is already English, "
     "output it unchanged.\n\nQuery: {query}"
 )
-
-# Cache of (model, tokenizer) keyed by resolved repo id (lazy-loaded).
-_loaded: dict[str, tuple] = {}
 
 
 def translate_query(text: str) -> str:
@@ -56,30 +54,27 @@ def translate_query(text: str) -> str:
 
 
 def _load(repo_id: str) -> tuple:
-    cached = _loaded.get(repo_id)
-    if cached is None:
-        from mlx_lm import load
+    from mlx_lm import load
 
-        cached = load(repo_id)  # (model, tokenizer)
-        _loaded[repo_id] = cached
-    return cached
+    return load(repo_id)  # (model, tokenizer)
 
 
 def _generate(repo_id: str, query: str) -> str:
-    model, tokenizer = _load(repo_id)
     from mlx_lm import generate
     from mlx_lm.sample_utils import make_sampler
 
     messages = [{"role": "user", "content": _TRANSLATE_PROMPT.format(query=query)}]
-    prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True)
-    return generate(
-        model,
-        tokenizer,
-        prompt,
-        max_tokens=_MAX_TOKENS,
-        sampler=make_sampler(temp=_TEMPERATURE),
-        verbose=False,
-    )
+    with MANAGER.lock:  # serialize GPU work + share the loaded model (§6.4)
+        model, tokenizer = MANAGER.get("summarizer", lambda: _load(repo_id))
+        prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True)
+        return generate(
+            model,
+            tokenizer,
+            prompt,
+            max_tokens=_MAX_TOKENS,
+            sampler=make_sampler(temp=_TEMPERATURE),
+            verbose=False,
+        )
 
 
 # Leading labels the model sometimes prepends despite the prompt.

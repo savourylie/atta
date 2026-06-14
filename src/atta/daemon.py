@@ -20,6 +20,7 @@ from logging.handlers import RotatingFileHandler
 
 from atta import db, indexer, launchd, watcher
 from atta.errors import AttaError
+from atta.models.manager import MANAGER
 
 log = logging.getLogger("atta.daemon")
 
@@ -49,6 +50,8 @@ def serve(conn, *, stop_event, idle: float = IDLE_SECONDS, startup_scan: bool = 
             log.exception("drain iteration failed; continuing")
             counts = {}
         if sum(counts.values()) == 0:
+            if MANAGER.maybe_unload():  # free GPU/RAM after 5 idle minutes (§6.4)
+                log.info("idle — unloaded models")
             stop_event.wait(idle)  # queue empty — nap, woken early by stop
 
 

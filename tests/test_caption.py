@@ -107,7 +107,7 @@ def test_small_image_skipped_without_loading_model(tmp_path, monkeypatch):
     result = caption(small)
     assert isinstance(result, Skipped)
     assert "too small" in result.reason
-    assert cap._loaded == {}  # nothing was loaded
+    assert "caption" not in cap.MANAGER.loaded_roles()  # nothing was loaded
 
 
 def test_good_json_first_try(tmp_path, monkeypatch):

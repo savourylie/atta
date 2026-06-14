@@ -24,6 +24,7 @@ import numpy as np
 import pillow_heif
 
 from atta.models import registry
+from atta.models.manager import MANAGER
 from atta.schema import IMAGE_EMBED_DIM as IMAGE_DIM
 from atta.schema import TEXT_EMBED_DIM as TEXT_DIM
 
@@ -49,9 +50,6 @@ __all__ = [
 # OCR truncation for the composite document (PRD leaves this unpinned).
 OCR_TRUNCATE_CHARS = 512
 
-_text_model: dict[str, tuple] = {}  # repo_id -> (tokenizer, model)
-_image_model: dict[str, tuple] = {}  # repo_id -> (processor, model)
-
 
 def compose_document(caption: str | None, tags, ocr_text: str | None) -> str:
     """The text-side document: ``caption + "\\n" + tags + "\\n" + ocr_text[:N]`` (§6.2)."""
@@ -71,19 +69,21 @@ def embed_text(text: str, *, role: str = "query") -> np.ndarray:
     """
     import torch
 
-    tokenizer, model = _load_text()
     repo = registry.effective_repo_id("text_embed")
-    inputs = tokenizer(
-        _apply_text_prefix(repo, text, role),
-        return_tensors="pt",
-        truncation=True,
-        max_length=512,
-        padding=True,
-    )
-    inputs = _to_device(inputs)
-    with torch.no_grad():
-        output = model(**inputs)
-    return _l2(_pool_text(repo, output, inputs))
+    with MANAGER.lock:  # serialize GPU work + share the loaded model (§6.4)
+        tokenizer, model = MANAGER.get("text_embed", _load_text)
+        inputs = _to_device(
+            tokenizer(
+                _apply_text_prefix(repo, text, role),
+                return_tensors="pt",
+                truncation=True,
+                max_length=512,
+                padding=True,
+            )
+        )
+        with torch.no_grad():
+            output = model(**inputs)
+        return _l2(_pool_text(repo, output, inputs))
 
 
 def embed_image(path: Path | str) -> np.ndarray:
@@ -91,13 +91,14 @@ def embed_image(path: Path | str) -> np.ndarray:
     import torch
     from PIL import Image
 
-    processor, model = _load_image()
     image = Image.open(path).convert("RGB")
-    inputs = _to_device(processor(images=image, return_tensors="pt"))
-    with torch.no_grad():
-        # pooler_output is the MAP-attention-pooled image embedding (1152-d);
-        # get_image_features returns the full output object in transformers 5.x.
-        pooled = model.vision_model(**inputs).pooler_output
+    with MANAGER.lock:
+        processor, model = MANAGER.get("image_embed", _load_image)
+        inputs = _to_device(processor(images=image, return_tensors="pt"))
+        with torch.no_grad():
+            # pooler_output is the MAP-attention-pooled image embedding (1152-d);
+            # get_image_features returns the full output object in transformers 5.x.
+            pooled = model.vision_model(**inputs).pooler_output
     return _l2(pooled[0].float().cpu().numpy())
 
 
@@ -109,12 +110,13 @@ def embed_image_query(text: str) -> np.ndarray:
     """
     import torch
 
-    processor, model = _load_image()
-    inputs = _to_device(
-        processor(text=[text], return_tensors="pt", padding="max_length", max_length=64)
-    )
-    with torch.no_grad():
-        pooled = model.text_model(**inputs).pooler_output
+    with MANAGER.lock:
+        processor, model = MANAGER.get("image_embed", _load_image)
+        inputs = _to_device(
+            processor(text=[text], return_tensors="pt", padding="max_length", max_length=64)
+        )
+        with torch.no_grad():
+            pooled = model.text_model(**inputs).pooler_output
     return _l2(pooled[0].float().cpu().numpy())
 
 
@@ -173,26 +175,20 @@ def _l2(vec: np.ndarray) -> np.ndarray:
 
 
 def _load_text() -> tuple:
-    repo = registry.effective_repo_id("text_embed")
-    cached = _text_model.get(repo)
-    if cached is None:
-        from transformers import AutoModel, AutoTokenizer
+    """Load the text embedder (caching is the manager's job, not ours)."""
+    from transformers import AutoModel, AutoTokenizer
 
-        tokenizer = AutoTokenizer.from_pretrained(repo)
-        model = AutoModel.from_pretrained(repo).to(_device()).eval()
-        cached = (tokenizer, model)
-        _text_model[repo] = cached
-    return cached
+    repo = registry.effective_repo_id("text_embed")
+    tokenizer = AutoTokenizer.from_pretrained(repo)
+    model = AutoModel.from_pretrained(repo).to(_device()).eval()
+    return (tokenizer, model)
 
 
 def _load_image() -> tuple:
-    repo = registry.effective_repo_id("image_embed")
-    cached = _image_model.get(repo)
-    if cached is None:
-        from transformers import AutoModel, AutoProcessor
+    """Load the image embedder (caching is the manager's job, not ours)."""
+    from transformers import AutoModel, AutoProcessor
 
-        processor = AutoProcessor.from_pretrained(repo)
-        model = AutoModel.from_pretrained(repo).to(_device()).eval()
-        cached = (processor, model)
-        _image_model[repo] = cached
-    return cached
+    repo = registry.effective_repo_id("image_embed")
+    processor = AutoProcessor.from_pretrained(repo)
+    model = AutoModel.from_pretrained(repo).to(_device()).eval()
+    return (processor, model)
