@@ -1,0 +1,3 @@
+# Per-run benchmark results (`atta bench`) land here as <timestamp>-<label>.json.
+# These are §10 deliverables (raw material for the write-up), not runtime state —
+# committed on purpose, unlike the disposable atta.db.

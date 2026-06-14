@@ -375,6 +375,65 @@ def stats() -> None:
         typer.echo(line)
 
 
+# --- `atta bench` — §10 retrieval-quality benchmark --------------------------
+
+
+@app.command()
+def bench(
+    golden: str = typer.Option(
+        "docs/bench/golden.yaml", "--golden", help="Golden-set YAML (PRD §10)."
+    ),
+    label: str = typer.Option(
+        "default", "--label", help="Run label, recorded in the run file (TICKET-020 compares runs)."
+    ),
+    limit: int = typer.Option(
+        20, "--limit", help="Per-query retrieval depth (Recall@10 always uses the top 10)."
+    ),
+    out: str = typer.Option(
+        "docs/bench/runs", "--out", help="Directory for per-run JSON result files."
+    ),
+) -> None:
+    """Run the §10 benchmark: every golden query through search; report Recall@10 + MRR.
+
+    Read-only — the index is never modified. Needs the embedding models (run
+    `atta models download` first). The console prints a summary table and the
+    full per-query detail is saved as a JSON run file under ``--out``.
+    """
+    from atta import bench as bench_mod
+    from atta import pipeline
+    from atta.errors import AttaError
+
+    try:
+        cases = bench_mod.load_golden(golden)
+    except AttaError as exc:
+        typer.secho(f"atta bench: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+    try:
+        conn = _open_index()
+    except AttaError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+    try:
+        missing = pipeline.missing_models()
+        if missing:
+            typer.secho(
+                f"models not downloaded: {', '.join(missing)} — run `atta models download`",
+                fg=typer.colors.RED,
+                err=True,
+            )
+            raise typer.Exit(code=1)
+        run = bench_mod.run_bench(conn, cases, golden_path=golden, label=label, retrieve=limit)
+    finally:
+        conn.close()
+
+    run_path = bench_mod.write_run(run, out)
+    for line in bench_mod.format_summary(run):
+        typer.echo(line)
+    typer.echo("")
+    typer.echo(f"Run saved: {run_path}")
+
+
 # --- `atta ql` / `open` / `reveal` / `path` — F7 result actions --------------
 
 

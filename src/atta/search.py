@@ -144,6 +144,63 @@ def rrf_fuse(rankings: list[list[tuple[int, int]]], k: int = RRF_K) -> list[tupl
     return sorted(scores.items(), key=lambda item: (-item[1], item[0]))
 
 
+# Route names used as keys in the per-route rankings (also the "route provenance"
+# labels in the §10 benchmark run files — TICKET-018).
+ROUTE_FTS = "fts"
+ROUTE_TEXT_VEC = "text_vec"
+ROUTE_IMAGE_VEC = "image_vec"
+
+
+def _gather_route_rankings(
+    conn, query: str, limit: int = DEFAULT_LIMIT
+) -> tuple[dict[str, list[tuple[int, int]]], dict[str, list[tuple[int, int]]]]:
+    """Run every route once and return named ``(asset_routes, collection_routes)``.
+
+    Single source of truth for which routes feed images vs. collections, so both
+    :func:`search` and :func:`search_detailed` stay in sync. The query is embedded
+    once and shared across the text/image routes.
+    """
+    from atta import embeddings
+
+    text_qvec = embeddings.embed_text(query)
+    image_qvec = embeddings.embed_image_query(query)
+
+    asset_routes = {
+        ROUTE_FTS: search_fts_assets(conn, query, limit),  # Route A
+        ROUTE_TEXT_VEC: _knn(conn, "asset_text_vec", "asset_id", text_qvec, limit),  # Route B
+        ROUTE_IMAGE_VEC: _knn(conn, "asset_image_vec", "asset_id", image_qvec, limit),  # Route C
+    }
+    # Collections have no image vectors — Routes A + B only.
+    collection_routes = {
+        ROUTE_FTS: search_fts_collections(conn, query, limit),
+        ROUTE_TEXT_VEC: _knn(conn, "collection_vec", "collection_id", text_qvec, limit),
+    }
+    return asset_routes, collection_routes
+
+
+@dataclass(frozen=True)
+class DetailedSearch:
+    """:func:`search` output plus the per-route candidate rankings behind it.
+
+    ``asset_routes`` / ``collection_routes`` map a route name (``fts`` /
+    ``text_vec`` / ``image_vec``) to its ``[(id, rank)]`` candidate pool — the raw
+    material the benchmark (§10) uses to attribute each hit to the routes that
+    surfaced it (route provenance).
+    """
+
+    results: SearchResults
+    asset_routes: dict[str, list[tuple[int, int]]]
+    collection_routes: dict[str, list[tuple[int, int]]]
+
+
+def _resolve_limits(conn, image_limit: int | None, collection_limit: int | None) -> tuple[int, int]:
+    if image_limit is None:
+        image_limit = int(get_meta(conn, "result_limit_images", "20"))
+    if collection_limit is None:
+        collection_limit = int(get_meta(conn, "result_limit_collections", "3"))
+    return image_limit, collection_limit
+
+
 def search(
     conn, query: str, *, image_limit: int | None = None, collection_limit: int | None = None
 ) -> SearchResults:
@@ -154,30 +211,37 @@ def search(
     """
     if not query or not query.strip():
         return SearchResults(images=[], collections=[])
-    if image_limit is None:
-        image_limit = int(get_meta(conn, "result_limit_images", "20"))
-    if collection_limit is None:
-        collection_limit = int(get_meta(conn, "result_limit_collections", "3"))
+    image_limit, collection_limit = _resolve_limits(conn, image_limit, collection_limit)
 
-    from atta import embeddings
-
-    text_qvec = embeddings.embed_text(query)
-    image_qvec = embeddings.embed_image_query(query)
-
-    image_rankings = [
-        search_fts_assets(conn, query, DEFAULT_LIMIT),  # Route A
-        _knn(conn, "asset_text_vec", "asset_id", text_qvec, DEFAULT_LIMIT),  # Route B
-        _knn(conn, "asset_image_vec", "asset_id", image_qvec, DEFAULT_LIMIT),  # Route C
-    ]
-    # Collections have no image vectors — Routes A + B only.
-    collection_rankings = [
-        search_fts_collections(conn, query, DEFAULT_LIMIT),
-        _knn(conn, "collection_vec", "collection_id", text_qvec, DEFAULT_LIMIT),
-    ]
-
-    fused_images = rrf_fuse(image_rankings)
-    fused_collections = rrf_fuse(collection_rankings)
+    asset_routes, collection_routes = _gather_route_rankings(conn, query)
+    fused_images = rrf_fuse(list(asset_routes.values()))
+    fused_collections = rrf_fuse(list(collection_routes.values()))
     return SearchResults(
         images=fused_images[:image_limit],
         collections=fused_collections[:collection_limit],
+    )
+
+
+def search_detailed(
+    conn, query: str, *, image_limit: int | None = None, collection_limit: int | None = None
+) -> DetailedSearch:
+    """Like :func:`search`, but also returns the per-route candidate rankings.
+
+    Used by the §10 benchmark harness (TICKET-018) to record route provenance.
+    Fusion and truncation are identical to :func:`search`.
+    """
+    if not query or not query.strip():
+        empty = SearchResults(images=[], collections=[])
+        return DetailedSearch(results=empty, asset_routes={}, collection_routes={})
+    image_limit, collection_limit = _resolve_limits(conn, image_limit, collection_limit)
+
+    asset_routes, collection_routes = _gather_route_rankings(conn, query)
+    fused_images = rrf_fuse(list(asset_routes.values()))
+    fused_collections = rrf_fuse(list(collection_routes.values()))
+    results = SearchResults(
+        images=fused_images[:image_limit],
+        collections=fused_collections[:collection_limit],
+    )
+    return DetailedSearch(
+        results=results, asset_routes=asset_routes, collection_routes=collection_routes
     )

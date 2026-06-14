@@ -1,0 +1,62 @@
+# Atta golden-set format — example & reference (PRD §10, finalized in TICKET-018).
+#
+# A golden set is a list of `cases`, each pairing a query with the answer(s) that
+# *should* come back. `atta bench --golden <file>` runs every query through the
+# real search module and reports Recall@10 + MRR, overall and per query type.
+#
+#   uv run atta bench --golden docs/bench/golden.example.yaml --label demo
+#
+# ── Case schema ──────────────────────────────────────────────────────────────
+#   query           required. The search string — zh-Hant (the point of M1) or
+#                   English. Quote zh-Hant verbatim.
+#   type            object | style | screenshot | folder  — the four §10 query
+#                   types (物件描述 / 風格描述 / 截圖文字 / 資料夾級查詢). Used only
+#                   to break the metrics down by type; unrecognized values get
+#                   their own row. (`screenshot_text` is accepted as an alias.)
+#   expected        list of image paths that are correct answers. Multiple are
+#                   allowed — a query "hits" if ANY of them is retrieved (§10:
+#                   正解可多張). Match is by path: a bare basename
+#                   (`cat_logo.png`), a trailing segment (`refs/cat_logo.png`),
+#                   or the full absolute path all work. Paths are used (not asset
+#                   ids) because they survive `atta index --force` rebuilds.
+#   expected_folder folder-level expectation — use INSTEAD of `expected` for
+#                   `type: folder`. Scores a hit if any returned image (top-10)
+#                   lies under this folder, OR the folder's collection ranks in
+#                   the top-3 collections. (Collections don't exist until M2, so
+#                   at M1 the any-image rule is what makes folder queries score.)
+#   id              optional. Any label, echoed into the run file for reference.
+#
+# The real M1 golden set (Calvin's library, ~30–50 human-judged cases across the
+# four types — explicitly no public datasets, §10) lives in docs/bench/golden.yaml.
+# The entries below are illustrative seeds pointing at the Checkpoint-2 corpus.
+
+cases:
+  # object: a concrete thing — shape, colour, subject
+  - id: ex-object
+    query: "紅色的圓形"          # "red circle"
+    type: object
+    expected: [000_red_circle.png, 008_red_circle.png]
+
+  # style: an aesthetic / pattern rather than a specific subject
+  - id: ex-style
+    query: "黃色的橫條紋"        # "yellow horizontal stripes"
+    type: style
+    expected: [003_yellow_stripes.png, 011_yellow_stripes.png]
+
+  # screenshot: text expected to be recovered via OCR
+  - id: ex-screenshot
+    query: "禁止停車的標誌"      # "a no-parking sign"
+    type: screenshot
+    expected: [004_purple_circle.png]
+
+  # object with several correct answers (any one hit counts)
+  - id: ex-multi
+    query: "藍色的三角形"        # "blue triangle"
+    type: object
+    expected: [002_blue_triangle.png, 010_blue_triangle.png]
+
+  # folder: the answer is a whole collection, not one image
+  - id: ex-folder
+    query: "JRPG 角色設定參考包"  # "a JRPG character-design reference pack"
+    type: folder
+    expected_folder: ~/Pictures/refs/jrpg
