@@ -41,6 +41,41 @@ def test_compose_document_handles_none_and_empty():
     assert compose_document("cap", "raw-tag-string", "ocr") == "cap\nraw-tag-string\nocr"
 
 
+# --- e5 alt-embedding prefix + pooling (TICKET-020; pure) ------------------
+
+
+def test_e5_detection_and_prefix():
+    assert embeddings._is_e5("intfloat/multilingual-e5-large")
+    assert not embeddings._is_e5("BAAI/bge-m3")
+    # e5 gets role-specific prefixes; non-e5 models are left untouched.
+    assert (
+        embeddings._apply_text_prefix("intfloat/multilingual-e5-large", "貓", "query")
+        == "query: 貓"
+    )
+    assert (
+        embeddings._apply_text_prefix("intfloat/multilingual-e5-large", "貓", "document")
+        == "passage: 貓"
+    )
+    assert embeddings._apply_text_prefix("BAAI/bge-m3", "貓", "document") == "貓"
+
+
+def test_pool_text_mean_for_e5_cls_for_bge():
+    import types
+
+    import torch
+
+    # two tokens; CLS (row 0) vs mean of both rows differ, so pooling choice shows.
+    last_hidden = torch.tensor([[[1.0, 0.0], [3.0, 4.0]]])  # (batch=1, seq=2, dim=2)
+    output = types.SimpleNamespace(last_hidden_state=last_hidden)
+    inputs = {"attention_mask": torch.tensor([[1, 1]])}
+
+    bge = embeddings._pool_text("BAAI/bge-m3", output, inputs)
+    assert bge.tolist() == [1.0, 0.0]  # CLS token
+
+    e5 = embeddings._pool_text("intfloat/multilingual-e5-large", output, inputs)
+    assert e5.tolist() == [2.0, 2.0]  # mean of the two tokens
+
+
 # --- real models (slow; auto-skip without weights) -------------------------
 
 _TEXT_PRESENT = registry.is_downloaded(registry.effective_repo_id("text_embed"))

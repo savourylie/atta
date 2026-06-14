@@ -85,6 +85,12 @@ _TYPE_ALIASES: dict[str, str] = {
 # Routes fused for image retrieval (recorded in the run config for TICKET-020).
 ASSET_ROUTES = ("fts", "text_vec", "image_vec")
 
+# Route-ablation choices (§10 變因隔離): each route alone vs. the full RRF fusion.
+# CLI uses hyphenated names; internal route keys use underscores.
+ROUTE_ALL = "all"
+ROUTE_CHOICES = ("all", "fts", "text-vec", "image-vec")
+_ROUTE_INTERNAL = {"fts": "fts", "text-vec": "text_vec", "image-vec": "image_vec"}
+
 
 def normalize_type(raw: object) -> str:
     """Map a free-form ``type`` onto a canonical §10 type, else echo it back.
@@ -361,25 +367,38 @@ def _fetch_map(conn, table: str, id_col: str, value_col: str, ids: list[int]) ->
     return {row[0]: row[1] for row in rows}
 
 
-def _arm_detailed(conn, case: GoldenCase, arm: str, *, retrieve: int, collection_limit: int):
-    """Search one case under a benchmark arm. Returns ``(results, asset_routes, translated)``.
+def _base_route(name: str) -> str:
+    """Strip the ``(yi)`` provenance suffix to get the underlying route name."""
+    return name[:-4] if name.endswith("(yi)") else name
 
-    ``translated`` is the English query 乙 used (``None`` for 甲). For ``jia+yi`` the
-    two query forms' routes are fused together; yi routes get a ``(yi)`` suffix so
-    provenance shows which query form surfaced each hit.
+
+def _filter_routes(routes: dict, selected: str) -> dict:
+    """Keep only the routes for the selected ablation (``all`` keeps everything)."""
+    if selected == ROUTE_ALL:
+        return routes
+    internal = _ROUTE_INTERNAL[selected]
+    return {name: ranking for name, ranking in routes.items() if _base_route(name) == internal}
+
+
+def _gather_arm_routes(conn, case: GoldenCase, arm: str, *, retrieve: int):
+    """Collect the raw per-route candidate pools for an arm (unfused).
+
+    Returns ``(asset_routes, collection_routes, translated)``. ``translated`` is
+    the 乙 English query (``None`` for 甲). For ``jia+yi`` both query forms' routes
+    are merged; yi routes get a ``(yi)`` suffix so provenance shows which query
+    form surfaced each hit.
     """
     if arm == "jia":
         detailed = _search.search_detailed(conn, case.query, image_limit=retrieve)
-        return detailed.results, detailed.asset_routes, None
+        return dict(detailed.asset_routes), dict(detailed.collection_routes), None
 
     from atta import translate as translate_mod
 
     translated = translate_mod.translate_query(case.query)
     if arm == "yi":
         detailed = _search.search_detailed(conn, translated, image_limit=retrieve)
-        return detailed.results, detailed.asset_routes, translated
+        return dict(detailed.asset_routes), dict(detailed.collection_routes), translated
 
-    # jia+yi: fuse the candidate routes of both query forms into one ranking.
     jia = _search.search_detailed(conn, case.query, image_limit=retrieve)
     yi = _search.search_detailed(conn, translated, image_limit=retrieve)
     asset_routes = dict(jia.asset_routes)
@@ -388,10 +407,7 @@ def _arm_detailed(conn, case: GoldenCase, arm: str, *, retrieve: int, collection
     collection_routes.update(
         {f"{name}(yi)": ranking for name, ranking in yi.collection_routes.items()}
     )
-    fused_images = _search.rrf_fuse(list(asset_routes.values()))[:retrieve]
-    fused_collections = _search.rrf_fuse(list(collection_routes.values()))[:collection_limit]
-    results = _search.SearchResults(images=fused_images, collections=fused_collections)
-    return results, asset_routes, translated
+    return asset_routes, collection_routes, translated
 
 
 def evaluate_case(
@@ -399,25 +415,31 @@ def evaluate_case(
     case: GoldenCase,
     *,
     arm: str = DEFAULT_ARM,
+    routes: str = ROUTE_ALL,
     k: int = DEFAULT_RECALL_K,
     retrieve: int = DEFAULT_RETRIEVE,
 ) -> tuple[CaseScore, dict[int, list[str]], str | None]:
-    """Run one case through an arm's search and score it.
+    """Run one case through an arm (with optional route ablation) and score it.
 
     Returns ``(score, provenance, translated)`` — provenance maps each hit asset
     id to the routes that surfaced it; ``translated`` is the 乙 English query (or
     ``None``). Read-only: only SELECTs run against ``conn``.
     """
     collection_limit = int(get_meta(conn, "result_limit_collections", "3"))
-    results, asset_routes, translated = _arm_detailed(
-        conn, case, arm, retrieve=retrieve, collection_limit=collection_limit
+    asset_routes, collection_routes, translated = _gather_arm_routes(
+        conn, case, arm, retrieve=retrieve
     )
+    asset_routes = _filter_routes(asset_routes, routes)
+    collection_routes = _filter_routes(collection_routes, routes)
 
-    image_ids = [aid for aid, _ in results.images]
+    fused_images = _search.rrf_fuse(list(asset_routes.values()))[:retrieve]
+    fused_collections = _search.rrf_fuse(list(collection_routes.values()))[:collection_limit]
+
+    image_ids = [aid for aid, _ in fused_images]
     paths = _fetch_map(conn, "assets", "id", "file_path", image_ids)
     ranked_assets = [(aid, paths.get(aid, "")) for aid in image_ids]
 
-    collection_ids = [cid for cid, _ in results.collections]
+    collection_ids = [cid for cid, _ in fused_collections]
     folders = _fetch_map(conn, "collections", "id", "folder_path", collection_ids)
     ranked_collections = [(cid, folders.get(cid, "")) for cid in collection_ids]
 
@@ -430,7 +452,12 @@ def evaluate_case(
     return score, provenance, translated
 
 
-def _config_snapshot(arm: str, k: int, retrieve: int) -> dict:
+def _effective_routes(selected: str) -> list[str]:
+    """The route names actually used, given the ablation selection."""
+    return list(ASSET_ROUTES) if selected == ROUTE_ALL else [_ROUTE_INTERNAL[selected]]
+
+
+def _config_snapshot(arm: str, routes: str, k: int, retrieve: int) -> dict:
     return {
         "arm": arm,
         "models": {
@@ -439,7 +466,7 @@ def _config_snapshot(arm: str, k: int, retrieve: int) -> dict:
             "image_embed": registry.effective_repo_id("image_embed"),
             "summarizer": registry.effective_repo_id("summarizer"),
         },
-        "routes": list(ASSET_ROUTES),
+        "routes": _effective_routes(routes),
         "rrf_k": _search.RRF_K,
         "recall_k": k,
         "retrieve_depth": retrieve,
@@ -453,11 +480,12 @@ def run_bench(
     golden_path: str | Path,
     label: str,
     arm: str = DEFAULT_ARM,
+    routes: str = ROUTE_ALL,
     k: int = DEFAULT_RECALL_K,
     retrieve: int = DEFAULT_RETRIEVE,
     now: datetime | None = None,
 ) -> dict:
-    """Evaluate every case under ``arm`` and assemble the run record (§10 deliverable).
+    """Evaluate every case under ``arm`` (+ route ablation) and assemble the run record.
 
     The record carries a ``label`` + arm + config snapshot (model ids, routes,
     RRF k) so TICKET-020 can compare runs, plus per-query detail (first-hit rank,
@@ -466,11 +494,15 @@ def run_bench(
     """
     if arm not in ARMS:
         raise AttaError(f"unknown bench arm {arm!r}. Choose one of: {', '.join(ARMS)}.")
+    if routes not in ROUTE_CHOICES:
+        raise AttaError(f"unknown routes {routes!r}. Choose one of: {', '.join(ROUTE_CHOICES)}.")
 
     scores: list[CaseScore] = []
     case_records: list[dict] = []
     for case in cases:
-        score, provenance, translated = evaluate_case(conn, case, arm=arm, k=k, retrieve=retrieve)
+        score, provenance, translated = evaluate_case(
+            conn, case, arm=arm, routes=routes, k=k, retrieve=retrieve
+        )
         scores.append(score)
         case_records.append(
             {
@@ -497,9 +529,10 @@ def run_bench(
     return {
         "label": label,
         "arm": arm,
+        "routes": routes,
         "created_at": created_at,
         "golden": str(golden_path),
-        "config": _config_snapshot(arm, k, retrieve),
+        "config": _config_snapshot(arm, routes, k, retrieve),
         "metrics": aggregate(scores, k),
         "cases": case_records,
     }

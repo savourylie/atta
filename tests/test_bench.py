@@ -324,6 +324,28 @@ def test_format_summary_renders_table():
     assert "-" in text  # empty folder row renders a dash, not a crash
 
 
+# --- route ablation (pure) -------------------------------------------------
+
+
+def test_filter_routes_keeps_only_selected():
+    routes = {
+        "fts": [(1, 1)],
+        "text_vec": [(2, 1)],
+        "image_vec": [(3, 1)],
+        "fts(yi)": [(4, 1)],  # yi-suffixed routes match on their base name
+    }
+    assert set(bench._filter_routes(routes, "all")) == set(routes)
+    assert set(bench._filter_routes(routes, "fts")) == {"fts", "fts(yi)"}
+    assert set(bench._filter_routes(routes, "text-vec")) == {"text_vec"}
+    assert set(bench._filter_routes(routes, "image-vec")) == {"image_vec"}
+
+
+def test_effective_routes():
+    assert bench._effective_routes("all") == ["fts", "text_vec", "image_vec"]
+    assert bench._effective_routes("fts") == ["fts"]
+    assert bench._effective_routes("image-vec") == ["image_vec"]
+
+
 def test_example_golden_file_is_valid():
     # The shipped reference file must parse under the finalized schema.
     cases = load_golden(REPO_ROOT / "docs/bench/golden.example.yaml")

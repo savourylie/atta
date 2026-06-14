@@ -75,12 +75,12 @@ def test_arm_jia_uses_raw_query_and_never_translates(monkeypatch):
     monkeypatch.setattr(search, "search_detailed", fake_sd)
     monkeypatch.setattr(translate, "translate_query", boom)
 
-    results, routes, translated = bench._arm_detailed(
-        None, _case(), "jia", retrieve=20, collection_limit=3
+    asset_routes, _collection_routes, translated = bench._gather_arm_routes(
+        None, _case(), "jia", retrieve=20
     )
     assert translated is None
     assert translated_called["hit"] is False
-    assert [i for i, _ in results.images] == [1]
+    assert set(asset_routes) == {"fts"}
 
 
 def test_arm_yi_searches_the_translated_query(monkeypatch):
@@ -93,15 +93,15 @@ def test_arm_yi_searches_the_translated_query(monkeypatch):
     monkeypatch.setattr(search, "search_detailed", fake_sd)
     monkeypatch.setattr(translate, "translate_query", lambda _t: "black cat")
 
-    results, routes, translated = bench._arm_detailed(
-        None, _case(), "yi", retrieve=20, collection_limit=3
+    asset_routes, _collection_routes, translated = bench._gather_arm_routes(
+        None, _case(), "yi", retrieve=20
     )
     assert seen["query"] == "black cat"  # searched the translation, not the original
     assert translated == "black cat"
-    assert [i for i, _ in results.images] == [2]
+    assert asset_routes["fts"] == [(2, 1)]
 
 
-def test_arm_jia_yi_fuses_both_query_forms(monkeypatch):
+def test_arm_jia_yi_merges_and_fuses_both_query_forms(monkeypatch):
     def fake_sd(_conn, query, image_limit=None, collection_limit=None):
         if query == "黑貓":  # 甲: original query surfaces asset 1
             return _detailed(
@@ -114,12 +114,12 @@ def test_arm_jia_yi_fuses_both_query_forms(monkeypatch):
     monkeypatch.setattr(search, "search_detailed", fake_sd)
     monkeypatch.setattr(translate, "translate_query", lambda _t: "black cat")
 
-    results, routes, translated = bench._arm_detailed(
-        None, _case(), "jia+yi", retrieve=20, collection_limit=3
+    asset_routes, _collection_routes, translated = bench._gather_arm_routes(
+        None, _case(), "jia+yi", retrieve=20
     )
     assert translated == "black cat"
     # yi routes are suffixed so provenance distinguishes the two query forms.
-    assert set(routes) == {
+    assert set(asset_routes) == {
         "fts",
         "text_vec",
         "image_vec",
@@ -127,8 +127,9 @@ def test_arm_jia_yi_fuses_both_query_forms(monkeypatch):
         "text_vec(yi)",
         "image_vec(yi)",
     }
-    # both query forms' candidates are fused into the final ranking.
-    assert set(i for i, _ in results.images) == {1, 2}
+    # fusing the merged routes surfaces candidates from both query forms.
+    fused_ids = {i for i, _ in search.rrf_fuse(list(asset_routes.values()))}
+    assert fused_ids == {1, 2}
 
 
 def test_run_bench_rejects_unknown_arm():

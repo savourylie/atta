@@ -60,19 +60,30 @@ def compose_document(caption: str | None, tags, ocr_text: str | None) -> str:
     return f"{caption or ''}\n{tag_str}\n{ocr}"
 
 
-def embed_text(text: str) -> np.ndarray:
-    """Embed document text with BGE-M3 → L2-normalized ``float32[1024]``."""
+def embed_text(text: str, *, role: str = "query") -> np.ndarray:
+    """Embed text with the active text-embedding model → L2-normalized ``float32[1024]``.
+
+    ``role`` is ``"query"`` or ``"document"``: it only matters for instruction
+    models like multilingual-e5 (the §10 alt-embedding ablation), which need a
+    ``query:`` / ``passage:`` prefix and mean pooling. For BGE-M3 (the default)
+    both roles behave identically — CLS token, no prefix — so existing vectors and
+    queries are unaffected.
+    """
     import torch
 
     tokenizer, model = _load_text()
+    repo = registry.effective_repo_id("text_embed")
     inputs = tokenizer(
-        text, return_tensors="pt", truncation=True, max_length=512, padding=True
+        _apply_text_prefix(repo, text, role),
+        return_tensors="pt",
+        truncation=True,
+        max_length=512,
+        padding=True,
     )
     inputs = _to_device(inputs)
     with torch.no_grad():
         output = model(**inputs)
-    cls = output.last_hidden_state[:, 0]  # BGE-M3 dense vector = CLS token
-    return _l2(cls[0].float().cpu().numpy())
+    return _l2(_pool_text(repo, output, inputs))
 
 
 def embed_image(path: Path | str) -> np.ndarray:
@@ -108,6 +119,37 @@ def embed_image_query(text: str) -> np.ndarray:
 
 
 # --- internals -------------------------------------------------------------
+
+# e5 models (intfloat/multilingual-e5-*) require instruction prefixes and mean
+# pooling; the §10 alt-embedding ablation swaps to one via ATTA_MODEL_TEXT_EMBED.
+# Other models (BGE-M3 default) use no prefix and CLS pooling.
+_E5_PREFIX = {"query": "query: ", "document": "passage: "}
+
+
+def _is_e5(repo_id: str) -> bool:
+    return "e5" in repo_id.lower()
+
+
+def _apply_text_prefix(repo_id: str, text: str, role: str) -> str:
+    if not _is_e5(repo_id):
+        return text
+    return _E5_PREFIX.get(role, _E5_PREFIX["query"]) + text
+
+
+def _pool_text(repo_id: str, output, inputs) -> np.ndarray:
+    """Pool token embeddings to one vector: mean (e5) or CLS token (BGE-M3)."""
+    import torch
+
+    last_hidden = output.last_hidden_state
+    if _is_e5(repo_id):  # e5: attention-masked mean pooling
+        mask = inputs["attention_mask"].unsqueeze(-1).type_as(last_hidden)
+        summed = (last_hidden * mask).sum(dim=1)
+        counts = mask.sum(dim=1).clamp(min=1e-9)
+        pooled = summed / counts
+    else:  # BGE-M3 dense vector = CLS token
+        pooled = last_hidden[:, 0]
+    with torch.no_grad():
+        return pooled[0].float().cpu().numpy()
 
 
 def _device() -> str:

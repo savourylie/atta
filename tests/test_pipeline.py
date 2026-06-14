@@ -43,7 +43,7 @@ def _stub(monkeypatch, *, caption_result=None, ocr_text="some text"):
         caption_result = Caption(caption="a blue rectangle", tags=["azure", "shape"])
     monkeypatch.setattr(caption_mod, "caption", lambda p: caption_result)
     monkeypatch.setattr(ocr_mod, "ocr", lambda p: ocr_text)
-    monkeypatch.setattr(embeddings, "embed_text", lambda t: _unit(TEXT_EMBED_DIM))
+    monkeypatch.setattr(embeddings, "embed_text", lambda t, **kw: _unit(TEXT_EMBED_DIM))
     monkeypatch.setattr(embeddings, "embed_image", lambda p: _unit(IMAGE_EMBED_DIM))
 
 
@@ -93,7 +93,7 @@ def test_idempotent_by_hash_skips_models(conn, img, monkeypatch):
 
     monkeypatch.setattr(caption_mod, "caption", counting_caption)
     monkeypatch.setattr(ocr_mod, "ocr", lambda p: "")
-    monkeypatch.setattr(embeddings, "embed_text", lambda t: _unit(TEXT_EMBED_DIM))
+    monkeypatch.setattr(embeddings, "embed_text", lambda t, **kw: _unit(TEXT_EMBED_DIM))
     monkeypatch.setattr(embeddings, "embed_image", lambda p: _unit(IMAGE_EMBED_DIM))
 
     first = pipeline.process_image(conn, img)
@@ -108,7 +108,7 @@ def test_tiny_image_skips_caption_but_runs_ocr_and_image(conn, tmp_path, monkeyp
     Image.new("RGB", (40, 40), (10, 10, 10)).save(tiny)
     # real caption.caption returns Skipped for <64px (no model) — not stubbed here.
     monkeypatch.setattr(ocr_mod, "ocr", lambda p: "INVOICE 2024")
-    monkeypatch.setattr(embeddings, "embed_text", lambda t: _unit(TEXT_EMBED_DIM))
+    monkeypatch.setattr(embeddings, "embed_text", lambda t, **kw: _unit(TEXT_EMBED_DIM))
     image_calls = []
     monkeypatch.setattr(
         embeddings, "embed_image", lambda p: (image_calls.append(1), _unit(IMAGE_EMBED_DIM))[1]
@@ -132,7 +132,9 @@ def test_tiny_image_no_text_skips_text_vector(conn, tmp_path, monkeypatch):
     Image.new("RGB", (40, 40), (0, 0, 0)).save(tiny)
     monkeypatch.setattr(ocr_mod, "ocr", lambda p: "")  # no text at all
     monkeypatch.setattr(
-        embeddings, "embed_text", lambda t: pytest.fail("text embed must not run with no text")
+        embeddings,
+        "embed_text",
+        lambda t, **kw: pytest.fail("text embed must not run with no text"),
     )
     monkeypatch.setattr(embeddings, "embed_image", lambda p: _unit(IMAGE_EMBED_DIM))
 
@@ -145,7 +147,7 @@ def test_tiny_image_no_text_skips_text_vector(conn, tmp_path, monkeypatch):
 def test_per_image_error_is_recorded_not_raised(conn, img, monkeypatch):
     monkeypatch.setattr(caption_mod, "caption", lambda p: Caption("c", ["t"]))
     monkeypatch.setattr(ocr_mod, "ocr", lambda p: "")
-    monkeypatch.setattr(embeddings, "embed_text", lambda t: _unit(TEXT_EMBED_DIM))
+    monkeypatch.setattr(embeddings, "embed_text", lambda t, **kw: _unit(TEXT_EMBED_DIM))
 
     def boom(p):
         raise RuntimeError("MPS exploded")
@@ -164,7 +166,7 @@ def test_per_image_error_is_recorded_not_raised(conn, img, monkeypatch):
 def test_atomic_write_rolls_back_on_failure(conn, img, monkeypatch):
     monkeypatch.setattr(caption_mod, "caption", lambda p: Caption("c", ["t"]))
     monkeypatch.setattr(ocr_mod, "ocr", lambda p: "text")
-    monkeypatch.setattr(embeddings, "embed_text", lambda t: _unit(TEXT_EMBED_DIM))
+    monkeypatch.setattr(embeddings, "embed_text", lambda t, **kw: _unit(TEXT_EMBED_DIM))
     # Wrong-dimension image vector -> the vec0 INSERT fails inside the transaction.
     monkeypatch.setattr(embeddings, "embed_image", lambda p: np.ones(7, dtype=np.float32))
 

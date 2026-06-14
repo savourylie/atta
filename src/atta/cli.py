@@ -8,6 +8,8 @@ provides the Typer app skeleton and ``--version``.
 
 from __future__ import annotations
 
+import os
+
 import typer
 
 from atta import __version__
@@ -378,16 +380,34 @@ def stats() -> None:
 # --- `atta bench` — §10 retrieval-quality benchmark --------------------------
 
 
+# Short aliases for the §10 alt text-embedding ablation (--text-embed). Anything
+# not listed is passed through as a raw Hugging Face repo id.
+_TEXT_EMBED_ALIASES = {
+    "bge-m3": "BAAI/bge-m3",
+    "multilingual-e5-large": "intfloat/multilingual-e5-large",
+    "e5-large": "intfloat/multilingual-e5-large",
+}
+
+
 @app.command()
 def bench(
+    action: str = typer.Argument(
+        None, help="Omit to run the benchmark, or `report` to aggregate saved runs."
+    ),
     golden: str = typer.Option(
         "docs/bench/golden.yaml", "--golden", help="Golden-set YAML (PRD §10)."
     ),
     arm: str = typer.Option(
         "jia", "--arm", help="Benchmark arm: jia (路徑甲) | yi (路徑乙) | jia+yi (§10)."
     ),
+    routes: str = typer.Option(
+        "all", "--routes", help="Route ablation: all | fts | text-vec | image-vec (§10 變因隔離)."
+    ),
+    text_embed: str = typer.Option(
+        "", "--text-embed", help="Override the text-embedding model (alias or repo id; §10)."
+    ),
     label: str = typer.Option(
-        "", "--label", help="Run label (defaults to the arm); recorded in the run file."
+        "", "--label", help="Run label (defaults to arm[-routes]); recorded in the run file."
     ),
     limit: int = typer.Option(
         20, "--limit", help="Per-query retrieval depth (Recall@10 always uses the top 10)."
@@ -395,17 +415,40 @@ def bench(
     out: str = typer.Option(
         "docs/bench/runs", "--out", help="Directory for per-run JSON result files."
     ),
+    report_out: str = typer.Option(
+        "docs/bench", "--report-out", help="Directory for the `report` markdown output."
+    ),
 ) -> None:
-    """Run the §10 benchmark: every golden query through search; report Recall@10 + MRR.
+    """Run the §10 benchmark (Recall@10 + MRR), or `atta bench report` to aggregate runs.
 
-    Read-only — the index is never modified. Needs the embedding models (and the
-    summarizer for `--arm yi|jia+yi`); run `atta models download` first. The
-    console prints a summary table and full per-query detail is saved under
-    `--out`.
+    Run mode is read-only — the index is never modified. It needs the embedding
+    models (and the summarizer for `--arm yi|jia+yi`); run `atta models download`
+    first. A summary table prints to the console and full per-query detail is
+    saved under `--out`. `atta bench report` aggregates the saved runs into a
+    markdown table under `--report-out` and touches neither the index nor models.
     """
     from atta import bench as bench_mod
-    from atta import pipeline
     from atta.errors import AttaError
+
+    if action == "report":
+        from datetime import UTC, datetime
+
+        from atta import bench_report
+
+        runs = bench_report.load_runs(out)
+        date = datetime.now(UTC).strftime("%Y-%m-%d")
+        report_path = bench_report.write_report(runs, report_out, date=date)
+        typer.echo(f"Aggregated {len(runs)} run(s) → {report_path}")
+        return
+    if action is not None:
+        typer.secho(
+            f"atta bench: unknown action {action!r}. Omit it to run, or pass `report`.",
+            fg=typer.colors.RED,
+            err=True,
+        )
+        raise typer.Exit(code=1)
+
+    from atta import pipeline
     from atta.models import registry
 
     if arm not in bench_mod.ARMS:
@@ -415,7 +458,21 @@ def bench(
             err=True,
         )
         raise typer.Exit(code=1)
-    label = label.strip() or arm
+    if routes not in bench_mod.ROUTE_CHOICES:
+        choices = ", ".join(bench_mod.ROUTE_CHOICES)
+        typer.secho(
+            f"atta bench: unknown --routes {routes!r}. Choose: {choices}.",
+            fg=typer.colors.RED,
+            err=True,
+        )
+        raise typer.Exit(code=1)
+    label = label.strip() or (arm if routes == "all" else f"{arm}-{routes}")
+
+    # §10 alt-embedding ablation: point the registry at a different text encoder for
+    # this run. The index must already have been rebuilt with it (`atta index --force`).
+    if text_embed.strip():
+        repo = _TEXT_EMBED_ALIASES.get(text_embed.strip(), text_embed.strip())
+        os.environ["ATTA_MODEL_TEXT_EMBED"] = repo
 
     try:
         cases = bench_mod.load_golden(golden)
@@ -443,7 +500,7 @@ def bench(
             )
             raise typer.Exit(code=1)
         run = bench_mod.run_bench(
-            conn, cases, golden_path=golden, label=label, arm=arm, retrieve=limit
+            conn, cases, golden_path=golden, label=label, arm=arm, routes=routes, retrieve=limit
         )
     finally:
         conn.close()

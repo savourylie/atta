@@ -77,7 +77,7 @@ def process_image(conn, path: Path | str) -> ProcessResult:
         ocr_text = ocr_stage.ocr(path)  # never raises; "" on failure/no text
 
         document = embeddings.compose_document(caption_text, tags, ocr_text)
-        text_vec = embeddings.embed_text(document) if document.strip() else None
+        text_vec = embeddings.embed_text(document, role="document") if document.strip() else None
         image_vec = embeddings.embed_image(path)  # runs even for tiny images (§6.2)
     except Exception as exc:  # per-image degradation (§4): mark error, keep going
         _mark_error(conn, asset_id, _short(exc))

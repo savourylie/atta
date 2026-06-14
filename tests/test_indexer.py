@@ -50,7 +50,7 @@ def _stub_models(monkeypatch):
     monkeypatch.setattr(registry, "is_downloaded", lambda repo: True)
     monkeypatch.setattr(caption_mod, "caption", lambda p: Caption("a caption", ["tag1", "tag2"]))
     monkeypatch.setattr(ocr_mod, "ocr", lambda p: "")
-    monkeypatch.setattr(embeddings, "embed_text", lambda t: _vec(TEXT_EMBED_DIM))
+    monkeypatch.setattr(embeddings, "embed_text", lambda t, **kw: _vec(TEXT_EMBED_DIM))
     monkeypatch.setattr(embeddings, "embed_image", lambda p: _vec(IMAGE_EMBED_DIM))
 
 
@@ -59,9 +59,7 @@ def _pending(conn):
 
 
 def _fts_rowids(conn, term):
-    rows = conn.execute(
-        "SELECT rowid FROM assets_fts WHERE assets_fts MATCH ?", (term,)
-    ).fetchall()
+    rows = conn.execute("SELECT rowid FROM assets_fts WHERE assets_fts MATCH ?", (term,)).fetchall()
     return {r[0] for r in rows}
 
 
