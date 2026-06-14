@@ -7,9 +7,9 @@
 
 | Status        | Count |
 | ------------- | ----- |
-| ✅ Done        | 24    |
+| ✅ Done        | 25    |
 | 🔧 In Progress | 0     |
-| 📋 Pending     | 1     |
+| 📋 Pending     | 0     |
 | 🚫 Blocked     | 6     |
 | ⏸️ Deferred    | 2     |
 
@@ -58,9 +58,9 @@
 | 024 | [Daemon Process & launchd Agent](./024-daemon-launchd.md) | `done` | #023 ✅ | `atta daemon start\|stop\|status\|run`; launchd plist; §4 never-crash |
 | 025 | [**TEST: Checkpoint 4 — Daemon Incremental Gate**](./025-test-checkpoint-4-daemon-incremental.md) | `deferred` | #024 ✅ | Gate: daemon autonomy + TCC; real-machine manual — agent-deferred |
 | 026 | [Model Lifecycle — Lazy Load / Idle Unload](./026-model-lifecycle.md) | `done` | #025 | 5-min unload; single MLX lock (§6.4) |
-| 027 | [Query Socket Server — Warm Search](./027-query-socket-server.md) | `pending` | #026 ✅ | p50 < 500 ms warm (§7.2) — Unblocked |
+| 027 | [Query Socket Server — Warm Search](./027-query-socket-server.md) | `done` | #026 ✅ | unix socket; warm p50≈33 ms; cold fallback (§7.2) |
 | 028 | [Collection Summarizer](./028-collection-summarizer.md) | `blocked` | #025 | §6.3 triggers; backfill; parallel to 026/027 |
-| 029 | [**TEST: Checkpoint 5 — M2 Gate**](./029-test-checkpoint-5-m2-gate.md) | `blocked` | #027, #028 | Gate: Phase 3 (M2) — auto-search, summaries, latency, resources |
+| 029 | [**TEST: Checkpoint 5 — M2 Gate**](./029-test-checkpoint-5-m2-gate.md) | `blocked` | #027 ✅, #028 | Gate: Phase 3 (M2) — auto-search, summaries, latency, resources |
 
 ## Phase 4 — Raycast Entry (M3)
 

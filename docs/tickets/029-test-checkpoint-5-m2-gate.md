@@ -4,7 +4,7 @@
 `blocked`
 
 ## Dependencies
-- Requires: #027, #028
+- Requires: #027 ✅, #028
 
 ## Description
 The PRD §9 M2 acceptance: "新圖落地 → 自動可搜；資料夾自動有摘要" — plus the two non-functional contracts that became testable this phase: the §7.2 warm-latency budget (socket path) and the §6.4 resource budget (idle unload, low QoS). Together with Checkpoint 4 this proves the full M2 magic moment (§2): a 400-image folder becomes a known, summarized, searchable collection with the user typing nothing.
