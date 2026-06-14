@@ -1,10 +1,10 @@
 # [TICKET-032] Raycast — Result Actions
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #031
+- Requires: #031 ✅
 
 ## Description
 The F7 action set inside Raycast (M3 magic moment §2: "Quick Look 預覽、Reveal in Finder、拖進其他 app"): Quick Look, Open, Reveal in Finder, Copy Path, Copy File. Raycast cannot drag results out of its window — the documented substitute for 「拖進其他 app」 is Copy File (paste the actual file into any app) plus Reveal-then-drag. This completes the interactive surface; everything after this is final verification.
