@@ -1,7 +1,7 @@
 # [TICKET-022] Work Queue & Incremental Indexing Semantics
 
 ## Status
-`blocked`
+`done`
 
 ## Dependencies
 - Requires: #021
@@ -10,11 +10,11 @@
 First daemonization ticket (M2): turn the M0 scan-everything indexer into true incremental semantics — add / change / delete / move (PRD §6.1) — with job claiming safe enough that the daemon and a manual `atta index` can coexist. Move detection is hash-based (§6.1: same hash at a new path = move → update `file_path` only, no reprocessing). Deletions are resolved as hard-deletes across assets + FTS + vec in one transaction: §6.1 says "標記移除" but the §5 CHECK constraint has no `removed` status, and disposability (§1) favors actually removing rows.
 
 ## Acceptance Criteria
-- [ ] Scan-diff produces correct jobs: unknown path → add; known path + changed hash → change (full reprocess); path gone → delete; known hash at new path (old path gone) → move
-- [ ] Delete removes the assets row, its FTS row, and both vec rows in one transaction, and decrements the collection's `asset_count` (a collection reaching 0 assets is removed — documented choice)
-- [ ] Move updates `file_path` (and `collection_id`/`asset_count` when the move crosses folders) without touching caption/OCR/embeddings — `indexed_at` unchanged proves no reprocess
-- [ ] Job claiming is atomic — `UPDATE jobs SET status='running' WHERE id = (SELECT … WHERE status='pending' …) RETURNING …` — so two concurrent drainers never double-process; covered by a unit test with two threads on a temp DB
-- [ ] All four scenarios (add/change/delete/move) covered by tests manipulating a temp directory tree
+- [x] Scan-diff produces correct jobs: unknown path → add; known path + changed hash → change (full reprocess); path gone → delete; known hash at new path (old path gone) → move
+- [x] Delete removes the assets row, its FTS row, and both vec rows in one transaction, and decrements the collection's `asset_count` (a collection reaching 0 assets is removed — documented choice)
+- [x] Move updates `file_path` (and `collection_id`/`asset_count` when the move crosses folders) without touching caption/OCR/embeddings — `indexed_at` unchanged proves no reprocess
+- [x] Job claiming is atomic — `UPDATE jobs SET status='running' WHERE id = (SELECT … WHERE status='pending' …) RETURNING …` — so two concurrent drainers never double-process; covered by a unit test with two threads on a temp DB
+- [x] All four scenarios (add/change/delete/move) covered by tests manipulating a temp directory tree
 
 ## Implementation Notes
 - Files: extend `src/atta/indexer.py`, `tests/test_incremental.py`

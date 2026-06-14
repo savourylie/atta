@@ -1,10 +1,10 @@
 # [TICKET-023] FSEvents Watcher
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #022
+- Requires: #022 ✅
 
 ## Description
 Live filesystem watching (PRD F1, §6.1 執行中): FSEvents — via the `watchdog` library's native FSEvents backend — monitors watched folders and feeds the job queue. The hard part isn't watching, it's noise: a 400-image folder drop produces an event storm, files are still being written when their first event fires, and editors create temp files. Coalescing + settle checks keep the queue clean so #022's semantics receive sane input.
