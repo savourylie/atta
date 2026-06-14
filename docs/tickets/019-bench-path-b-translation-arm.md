@@ -1,10 +1,10 @@
 # [TICKET-019] Bench Arm — Path 乙 (Query Translation)
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #018
+- Requires: #018 ✅
 
 ## Description
 The translation arm of the §10 comparison plan: a small local LLM (mlx-lm) translates the zh-Hant query to English, which then runs through full English retrieval — including FTS, which is the whole point: 路徑乙 adds a recall route that multilingual embeddings can't (§7.2). The §10 對照組 requires arms 2 (乙 alone) and 3 (甲+乙 in parallel), so they must be runnable in the bench harness — but production `atta search` stays pure 路徑甲 until the benchmark says otherwise (§7.2: "先實作甲，benchmark 後決定要不要加乙").
