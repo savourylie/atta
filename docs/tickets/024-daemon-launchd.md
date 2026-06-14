@@ -1,10 +1,10 @@
 # [TICKET-024] Daemon Process & launchd Agent
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #023
+- Requires: #023 ✅
 
 ## Description
 The long-running process (PRD F1, §4): on startup a full scan-diff (§6.1 — catch everything missed while down), then the FSEvents watcher feeds the queue while a single low-QoS worker drains it. Managed as a launchd user agent via `atta daemon start|stop|status`. The §4 降級 contract is absolute here: a poisoned image, a failed model load, repeated errors — the daemon logs, marks, skips, and keeps running. It must never die from pipeline trouble, and if it does die, launchd restarts it.

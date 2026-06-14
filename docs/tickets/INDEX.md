@@ -7,10 +7,10 @@
 
 | Status        | Count |
 | ------------- | ----- |
-| ✅ Done        | 21    |
+| ✅ Done        | 22    |
 | 🔧 In Progress | 0     |
 | 📋 Pending     | 1     |
-| 🚫 Blocked     | 11    |
+| 🚫 Blocked     | 10    |
 | ⏸️ Deferred    | 1     |
 
 ---
@@ -54,8 +54,8 @@
 | #   | Ticket | Status | Depends On | Notes |
 | --- | ------ | ------ | ---------- | ----- |
 | 022 | [Work Queue & Incremental Indexing](./022-work-queue-incremental.md) | `done` | #021 | add/change/delete/move semantics; atomic claims |
-| 023 | [FSEvents Watcher](./023-fsevents-watcher.md) | `pending` | #022 ✅ | watchdog; debounce + settle — Unblocked |
-| 024 | [Daemon Process & launchd Agent](./024-daemon-launchd.md) | `blocked` | #023 | `atta daemon start\|stop\|status`; §4 never-crash |
+| 023 | [FSEvents Watcher](./023-fsevents-watcher.md) | `done` | #022 ✅ | watchdog; debounce + settle; scoped scan-diff |
+| 024 | [Daemon Process & launchd Agent](./024-daemon-launchd.md) | `pending` | #023 ✅ | `atta daemon start\|stop\|status`; §4 never-crash — Unblocked |
 | 025 | [**TEST: Checkpoint 4 — Daemon Incremental Gate**](./025-test-checkpoint-4-daemon-incremental.md) | `blocked` | #024 | Gate: daemon autonomy + TCC |
 | 026 | [Model Lifecycle — Lazy Load / Idle Unload](./026-model-lifecycle.md) | `blocked` | #025 | 5-min unload; single MLX lock (§6.4) |
 | 027 | [Query Socket Server — Warm Search](./027-query-socket-server.md) | `blocked` | #026 | p50 < 500 ms warm (§7.2) |
