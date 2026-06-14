@@ -9,7 +9,16 @@
  * the CLI falls back in-process (slower; the spinner shows). Result actions are
  * formalized in #032.
  */
-import { Action, ActionPanel, Icon, List, getPreferenceValues, showToast, Toast } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  Clipboard,
+  Icon,
+  List,
+  getPreferenceValues,
+  showToast,
+  Toast,
+} from "@raycast/api";
 import { useExec } from "@raycast/utils";
 import { useEffect, useState } from "react";
 
@@ -74,6 +83,34 @@ export default function Command() {
     />
   );
 
+  function imageActions(image: AttaImage) {
+    return (
+      <ActionPanel>
+        {/* Enter = Open in the default app (F7). */}
+        <Action.Open title="Open" target={image.path} />
+        <Action.ToggleQuickLook shortcut={{ modifiers: ["cmd"], key: "y" }} />
+        <Action.ShowInFinder path={image.path} />
+        <Action.CopyToClipboard
+          title="Copy Path"
+          content={image.path}
+          shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
+        />
+        <Action
+          title="Copy File"
+          icon={Icon.Clipboard}
+          shortcut={{ modifiers: ["cmd", "shift"], key: "f" }}
+          // Copies the file itself (not the path) — paste into Figma/Slack/etc.
+          // This is the documented substitute for "拖進其他 app" (Raycast can't drag out).
+          onAction={async () => {
+            await Clipboard.copy({ file: image.path });
+            await showToast({ style: Toast.Style.Success, title: "Copied file to clipboard" });
+          }}
+        />
+        {toggleDetail}
+      </ActionPanel>
+    );
+  }
+
   return (
     <List
       isLoading={isLoading}
@@ -99,8 +136,9 @@ export default function Command() {
                 title={image.caption ?? basename(image.path)}
                 subtitle={showingDetail ? undefined : image.path}
                 accessories={showingDetail ? undefined : [{ text: image.score.toFixed(3) }]}
+                quickLook={{ path: image.path, name: image.caption ?? basename(image.path) }}
                 detail={<ImageDetail image={image} />}
-                actions={<ActionPanel>{toggleDetail}</ActionPanel>}
+                actions={imageActions(image)}
               />
             ))}
           </List.Section>
@@ -116,6 +154,11 @@ export default function Command() {
                     <ActionPanel>
                       <Action.Open title="Open Folder" target={collection.path} />
                       <Action.ShowInFinder path={collection.path} />
+                      <Action.CopyToClipboard
+                        title="Copy Path"
+                        content={collection.path}
+                        shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
+                      />
                     </ActionPanel>
                   }
                 />

@@ -23,6 +23,26 @@ CLI's in-process fallback (slower — a loading indicator shows).
 - **atta CLI Path** — path to the `atta` executable (default `~/.local/bin/atta`).
   Set this if `atta` lives elsewhere (e.g. a `uv` venv `bin/`).
 
+## Result actions (F7)
+
+With a result selected, ⌘K opens the action panel:
+
+- **Open** (Enter) — open in the default app
+- **Quick Look** (⌘Y) — full-size preview overlay; Escape returns to the list
+- **Reveal in Finder**
+- **Copy Path** (⌘⇧C)
+- **Copy File** (⌘⇧F) — copies the *file itself* (not the path); paste it straight
+  into Figma, Slack, Messages, etc.
+
+Collection rows offer Open Folder / Reveal in Finder / Copy Path.
+
+### Dragging into other apps
+
+Raycast can't drag a result out of its window, so the PRD's 「拖進其他 app」 is
+served two ways: **Copy File** then paste into the target app, or **Reveal in
+Finder** and drag from there. The product is read-only — there are deliberately
+no tag/rename/delete actions; originals are never touched.
+
 ## Notes
 
 - `ray develop`/`ray build` require the Raycast app and a `command-icon.png` in
