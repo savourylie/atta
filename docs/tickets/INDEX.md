@@ -10,7 +10,7 @@
 | ✅ Done        | 24    |
 | 🔧 In Progress | 0     |
 | 📋 Pending     | 1     |
-| 🚫 Blocked     | 8     |
+| 🚫 Blocked     | 6     |
 | ⏸️ Deferred    | 2     |
 
 ---
