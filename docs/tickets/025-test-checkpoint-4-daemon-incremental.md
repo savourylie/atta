@@ -1,7 +1,14 @@
 # [TICKET-025] TEST: Checkpoint 4 — Daemon Incremental Gate
 
 ## Status
-`pending`
+`deferred`
+
+> **Deferred (2026-06-14):** Manual real-machine gate — requires loading the
+> launchd agent, logout/login + reboot checks, TCC / Full Disk Access grants, a
+> live `kill -9` relaunch, and Activity-Monitor observation. Cannot be executed
+> by an agent. The infrastructure it gates (#022–#024) is implemented and unit-
+> tested; this is ready for Calvin to run on his machine. Downstream M2 code
+> (#026–#028) was built ahead per the working directive.
 
 ## Dependencies
 - Requires: #024 ✅
