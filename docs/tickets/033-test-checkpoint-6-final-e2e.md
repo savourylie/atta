@@ -1,10 +1,17 @@
 # [TICKET-033] TEST: Checkpoint 6 — Final E2E: The Three Magic Moments
 
 ## Status
-`blocked`
+`deferred`
+
+> **Deferred (2026-06-14):** The final manual gate — walks PRD §2's three magic
+> moments verbatim on Calvin's real machine + real library, through the Raycast
+> GUI (hotkey → query → preview/reveal/copy). Cannot be executed by an agent. All
+> the code it exercises (M0–M3, #001–#032) is implemented; the earlier checkpoint
+> gates (#017 ✅ M0, plus #021/#025/#029 deferred for the same reason) frame what
+> remains for Calvin to run.
 
 ## Dependencies
-- Requires: #032
+- Requires: #032 ✅
 
 ## Description
 The final gate: walk PRD §2 verbatim on the real machine with the real library. Everything v0 promised reduces to three magic moments — M1 (hotkey → zh-Hant query → right image, fast), M2 (folder dropped → system understands it, zero input), M3 (results are actionable: preview, reveal, into other apps). All three passing means v0 is done; the PRD's only lasting success metric ("Calvin 三個月後還在用") starts counting from here.
