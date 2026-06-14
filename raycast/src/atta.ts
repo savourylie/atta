@@ -9,6 +9,9 @@ export interface AttaImage {
   id: number;
   path: string;
   caption: string | null;
+  tags: string[];
+  width: number | null;
+  height: number | null;
   score: number;
   collection: { id: number; title: string | null } | null;
 }

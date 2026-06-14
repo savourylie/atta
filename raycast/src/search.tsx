@@ -2,16 +2,25 @@
  * "Search Atta" command (PRD F6, M3) — the hotkey entry point.
  *
  * A thin client: it shells out to `atta search "<text>" --json --limit 20`
- * (never shell-interpolated — execFile via useExec) and renders images[] as a
- * List. With the daemon up the CLI uses the warm socket and results feel instant;
- * with it down the CLI falls back to its in-process path (slower; the spinner
- * shows). Thumbnails/detail/collections (#031) and actions (#032) build on this.
+ * (never shell-interpolated — execFile via useExec) and renders the §7.3 JSON.
+ * Images render with native file-path thumbnails and a toggleable detail pane;
+ * collections render as their own section, never interleaved (§7.2). With the
+ * daemon up the CLI uses the warm socket and results feel instant; with it down
+ * the CLI falls back in-process (slower; the spinner shows). Result actions are
+ * formalized in #032.
  */
-import { getPreferenceValues, List, showToast, Toast } from "@raycast/api";
+import { Action, ActionPanel, Icon, List, getPreferenceValues, showToast, Toast } from "@raycast/api";
 import { useExec } from "@raycast/utils";
 import { useEffect, useState } from "react";
 
-import { AttaImage, SearchPayload, attaErrorMessage, basename, resolveAttaPath } from "./atta";
+import {
+  AttaCollection,
+  AttaImage,
+  SearchPayload,
+  attaErrorMessage,
+  basename,
+  resolveAttaPath,
+} from "./atta";
 
 interface Preferences {
   attaPath: string;
@@ -26,6 +35,7 @@ export default function Command() {
 
   const [searchText, setSearchText] = useState("");
   const [query, setQuery] = useState("");
+  const [showingDetail, setShowingDetail] = useState(false);
   useEffect(() => {
     const handle = setTimeout(() => setQuery(searchText.trim()), DEBOUNCE_MS);
     return () => clearTimeout(handle);
@@ -53,10 +63,21 @@ export default function Command() {
   }, [error, bin]);
 
   const images: AttaImage[] = data?.images ?? [];
+  const collections: AttaCollection[] = data?.collections ?? [];
+
+  const toggleDetail = (
+    <Action
+      title={showingDetail ? "Hide Details" : "Show Details"}
+      icon={Icon.Sidebar}
+      shortcut={{ modifiers: ["cmd"], key: "i" }}
+      onAction={() => setShowingDetail((v) => !v)}
+    />
+  );
 
   return (
     <List
       isLoading={isLoading}
+      isShowingDetail={showingDetail && images.length > 0}
       onSearchTextChange={setSearchText}
       searchBarPlaceholder="Search your images (繁中 or English)…"
       throttle
@@ -66,18 +87,71 @@ export default function Command() {
           title="Type to search"
           description="Describe what's in the image — 黑貓日曆, a red sports car…"
         />
-      ) : images.length === 0 && !isLoading ? (
+      ) : images.length === 0 && collections.length === 0 && !isLoading ? (
         <List.EmptyView title="No results" description={`Nothing matched “${query}”.`} />
       ) : (
-        images.map((image) => (
-          <List.Item
-            key={image.id}
-            title={image.caption ?? basename(image.path)}
-            subtitle={image.path}
-            accessories={[{ text: image.score.toFixed(3) }]}
-          />
-        ))
+        <>
+          <List.Section title="Images" subtitle={images.length ? String(images.length) : undefined}>
+            {images.map((image) => (
+              <List.Item
+                key={`i${image.id}`}
+                icon={{ source: image.path }}
+                title={image.caption ?? basename(image.path)}
+                subtitle={showingDetail ? undefined : image.path}
+                accessories={showingDetail ? undefined : [{ text: image.score.toFixed(3) }]}
+                detail={<ImageDetail image={image} />}
+                actions={<ActionPanel>{toggleDetail}</ActionPanel>}
+              />
+            ))}
+          </List.Section>
+          {collections.length > 0 && (
+            <List.Section title="Collections" subtitle={String(collections.length)}>
+              {collections.map((collection) => (
+                <List.Item
+                  key={`c${collection.id}`}
+                  icon={Icon.Folder}
+                  title={collection.title ?? basename(collection.path)}
+                  subtitle={collection.summary ?? collection.path}
+                  actions={
+                    <ActionPanel>
+                      <Action.Open title="Open Folder" target={collection.path} />
+                      <Action.ShowInFinder path={collection.path} />
+                    </ActionPanel>
+                  }
+                />
+              ))}
+            </List.Section>
+          )}
+        </>
       )}
     </List>
+  );
+}
+
+function ImageDetail({ image }: { image: AttaImage }) {
+  const dims = image.width && image.height ? `${image.width} × ${image.height}` : "—";
+  return (
+    <List.Item.Detail
+      markdown={`![preview](${image.path})`}
+      metadata={
+        <List.Item.Detail.Metadata>
+          <List.Item.Detail.Metadata.Label title="Caption" text={image.caption ?? "—"} />
+          {image.tags.length > 0 && (
+            <List.Item.Detail.Metadata.TagList title="Tags">
+              {image.tags.map((tag) => (
+                <List.Item.Detail.Metadata.TagList.Item key={tag} text={tag} />
+              ))}
+            </List.Item.Detail.Metadata.TagList>
+          )}
+          {image.collection?.title && (
+            <List.Item.Detail.Metadata.Label title="Collection" text={image.collection.title} />
+          )}
+          <List.Item.Detail.Metadata.Label title="Dimensions" text={dims} />
+          <List.Item.Detail.Metadata.Label title="Score" text={image.score.toFixed(4)} />
+          <List.Item.Detail.Metadata.Separator />
+          <List.Item.Detail.Metadata.Label title="Path" text={image.path} />
+        </List.Item.Detail.Metadata>
+      }
+    />
   );
 }

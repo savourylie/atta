@@ -31,7 +31,7 @@ def search_to_json(conn, results: SearchResults) -> dict:
 
 def _image_entry(conn, asset_id: int, score: float) -> dict | None:
     row = conn.execute(
-        "SELECT a.id, a.file_path, a.caption, a.collection_id, c.title "
+        "SELECT a.id, a.file_path, a.caption, a.tags, a.width, a.height, a.collection_id, c.title "
         "FROM assets a LEFT JOIN collections c ON a.collection_id = c.id WHERE a.id = ?",
         (asset_id,),
     ).fetchone()
@@ -40,10 +40,20 @@ def _image_entry(conn, asset_id: int, score: float) -> dict | None:
     collection = None
     if row["collection_id"] is not None:
         collection = {"id": row["collection_id"], "title": row["title"]}
+    try:
+        tags = json.loads(row["tags"]) if row["tags"] else []
+    except (json.JSONDecodeError, TypeError):
+        tags = []
+    # tags/width/height are additive extensions over the §7.3 core keys — the
+    # Raycast detail pane (#031) consumes them; jq consumers using the documented
+    # keys are unaffected.
     return {
         "id": row["id"],
         "path": row["file_path"],
         "caption": row["caption"],
+        "tags": tags,
+        "width": row["width"],
+        "height": row["height"],
         "score": score,
         "collection": collection,
     }

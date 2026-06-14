@@ -93,10 +93,14 @@ def test_search_json_matches_schema(db_path, monkeypatch):
     assert set(payload) == {"images", "collections"}
 
     image = payload["images"][0]
-    assert set(image) == {"id", "path", "caption", "score", "collection"}
+    # core §7.3 keys + additive detail fields (tags/width/height) for the Raycast
+    # detail pane (#031); jq consumers using the documented keys are unaffected.
+    assert set(image) == {"id", "path", "caption", "tags", "width", "height", "score", "collection"}
     assert image["id"] == 1
     assert image["path"] == "/Pics/cats/black.jpg"
     assert image["score"] == 0.033
+    assert image["tags"] == ["cat", "calendar"]
+    assert image["width"] == 100 and image["height"] == 80
     assert image["collection"] == {"id": 1, "title": "Cat Photos"}
 
     collection = payload["collections"][0]
