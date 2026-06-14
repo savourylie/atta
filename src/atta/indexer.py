@@ -179,6 +179,15 @@ def _claim_next_job(conn):
     return row
 
 
+def drain_pending(conn, progress: ProgressFn | None = None) -> dict[str, int]:
+    """Drain all currently-pending jobs once; return per-kind counts.
+
+    The daemon's worker loop (#024) calls this repeatedly between idle sleeps; it
+    shares the atomic claim with a concurrent manual ``atta index``.
+    """
+    return _drain(conn, progress)
+
+
 def _drain(conn, progress: ProgressFn | None) -> dict[str, int]:
     total = conn.execute("SELECT COUNT(*) FROM jobs WHERE status = 'pending'").fetchone()[0]
     counts = {"done": 0, "skipped": 0, "errors": 0, "deleted": 0, "moved": 0}

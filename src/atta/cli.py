@@ -513,6 +513,96 @@ def bench(
     typer.echo(f"Run saved: {run_path}")
 
 
+# --- `atta daemon ...` — launchd-managed background indexer ------------------
+
+daemon_app = typer.Typer(
+    name="daemon",
+    help="Manage the atta background indexer (launchd user agent).",
+    no_args_is_help=True,
+)
+app.add_typer(daemon_app)
+
+
+def _queue_depth() -> int | None:
+    """Pending-job count for `daemon status`, or None if the index isn't ready."""
+    from atta.errors import AttaError
+
+    try:
+        conn = _open_index()
+    except AttaError:
+        return None
+    try:
+        return conn.execute("SELECT COUNT(*) FROM jobs WHERE status='pending'").fetchone()[0]
+    finally:
+        conn.close()
+
+
+@daemon_app.command("start")
+def daemon_start() -> None:
+    """Install + bootstrap the launchd agent so atta indexes in the background."""
+    from atta import launchd
+
+    result = launchd.start()
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "").strip()
+        typer.secho(f"atta daemon start failed: {detail}", fg=typer.colors.RED, err=True)
+        typer.secho(
+            "(already running? `atta daemon stop` first, then start.)",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
+        raise typer.Exit(code=1)
+    typer.echo(f"atta daemon started — launchd agent {launchd.LABEL}")
+    typer.echo(f"Logs: {launchd.log_path()}")
+
+
+@daemon_app.command("stop")
+def daemon_stop() -> None:
+    """Bootout (unload) the launchd agent."""
+    from atta import launchd
+
+    result = launchd.stop()
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "").strip()
+        typer.secho(
+            f"atta daemon stop: {detail or 'not running'}", fg=typer.colors.YELLOW, err=True
+        )
+        raise typer.Exit(code=1)
+    typer.echo("atta daemon stopped")
+
+
+@daemon_app.command("status")
+def daemon_status() -> None:
+    """Report whether the agent is running, its pid, and the queue depth."""
+    from atta import launchd
+
+    st = launchd.status()
+    queue = _queue_depth()
+    queue_str = "n/a (run `atta init`)" if queue is None else str(queue)
+    if st["loaded"]:
+        pid = st["pid"] if st["pid"] is not None else "?"
+        typer.echo(f"atta daemon: running (state={st['state']}, pid={pid})")
+    else:
+        typer.echo("atta daemon: stopped")
+    typer.echo(f"Queue depth: {queue_str} pending job(s)")
+
+
+@daemon_app.command("run")
+def daemon_run() -> None:
+    """Run the daemon loop in the foreground with verbose logging (debug mode).
+
+    This is also what the launchd agent invokes. Ctrl-C stops it cleanly.
+    """
+    from atta import daemon
+    from atta.errors import AttaError
+
+    try:
+        daemon.run(foreground=True)
+    except AttaError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+
 # --- `atta ql` / `open` / `reveal` / `path` — F7 result actions --------------
 
 
