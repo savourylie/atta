@@ -302,11 +302,29 @@ def search(
 ) -> None:
     """Hybrid search (FTS + vectors) over the index.
 
-    Cold in-process path: loads embedding models per call (seconds). The warm
-    daemon socket path (sub-second, §7.2) arrives in TICKET-027.
+    Warm path: if the daemon is up, query its socket with models already resident
+    (sub-second, §7.2). Cold fallback: load models in-process (seconds). Output is
+    byte-identical either way.
     """
     import json as _json
 
+    from atta import output
+    from atta import server as server_mod
+
+    payload = server_mod.query(query, limit)  # warm daemon socket, or None
+    if payload is None:
+        payload = _search_in_process(query, limit)  # cold fallback (may exit on error)
+
+    if json_output:
+        # Only the JSON goes to stdout — keep it jq-parseable for Raycast.
+        typer.echo(_json.dumps(payload, ensure_ascii=False))
+    else:
+        for line in output.format_search_payload(payload):
+            typer.echo(line)
+
+
+def _search_in_process(query: str, limit: int) -> dict:
+    """Cold search path: load models, run search, return the §7.3 payload."""
     from atta import output, pipeline
     from atta import search as search_mod
     from atta.errors import AttaError
@@ -326,12 +344,7 @@ def search(
             )
             raise typer.Exit(code=1)
         results = search_mod.search(conn, query, image_limit=limit)
-        if json_output:
-            # Only the JSON goes to stdout — keep it jq-parseable for Raycast.
-            typer.echo(_json.dumps(output.search_to_json(conn, results), ensure_ascii=False))
-        else:
-            for line in output.iter_search_human_lines(conn, results):
-                typer.echo(line)
+        return output.search_to_json(conn, results)
     finally:
         conn.close()
 

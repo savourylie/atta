@@ -18,7 +18,7 @@ import signal
 import threading
 from logging.handlers import RotatingFileHandler
 
-from atta import db, indexer, launchd, watcher
+from atta import db, indexer, launchd, server, watcher
 from atta.errors import AttaError
 from atta.models.manager import MANAGER
 
@@ -71,11 +71,14 @@ def run(*, foreground: bool = False) -> None:
 
     watch_daemon = watcher.Watcher(lambda: db.get_db(path))
     watch_daemon.start()
+    query_server = server.QueryServer(lambda: db.get_db(path))
+    query_server.start()
     conn = db.get_db(path)
-    log.info("atta daemon started (db=%s)", path)
+    log.info("atta daemon started (db=%s, query socket=%s)", path, query_server.path)
     try:
         serve(conn, stop_event=stop_event)
     finally:
+        query_server.stop()
         watch_daemon.stop()
         conn.close()
         log.info("atta daemon stopped")

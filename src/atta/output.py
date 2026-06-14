@@ -64,31 +64,27 @@ def _collection_entry(conn, collection_id: int, score: float) -> dict | None:
     }
 
 
-def iter_search_human_lines(conn, results: SearchResults) -> list[str]:
-    """Human-readable ranked results (id, score, path, caption snippet)."""
-    if not results.images and not results.collections:
+def format_search_payload(payload: dict) -> list[str]:
+    """Human-readable ranked results, rendered from the §7.3 JSON payload.
+
+    Both the cold in-process path and the warm daemon socket path (#027) render
+    through this one function, so their human output is byte-identical.
+    """
+    images = payload.get("images", [])
+    collections = payload.get("collections", [])
+    if not images and not collections:
         return ["No results."]
-    lines = [f"Images ({len(results.images)}):"]
-    for rank, (asset_id, score) in enumerate(results.images, start=1):
-        row = conn.execute(
-            "SELECT file_path, caption FROM assets WHERE id = ?", (asset_id,)
-        ).fetchone()
-        if row is None:
-            continue
-        lines.append(f"  [{rank}] #{asset_id}  {score:.4f}  {row['file_path']}")
-        snippet = _snippet(row["caption"])
+    lines = [f"Images ({len(images)}):"]
+    for rank, image in enumerate(images, start=1):
+        lines.append(f"  [{rank}] #{image['id']}  {image['score']:.4f}  {image['path']}")
+        snippet = _snippet(image.get("caption"))
         if snippet:
             lines.append(f"        {snippet}")
-    if results.collections:
-        lines.append(f"Collections ({len(results.collections)}):")
-        for rank, (collection_id, score) in enumerate(results.collections, start=1):
-            row = conn.execute(
-                "SELECT title, folder_path FROM collections WHERE id = ?", (collection_id,)
-            ).fetchone()
-            if row is None:
-                continue
-            label = row["title"] or row["folder_path"]
-            lines.append(f"  [{rank}] #{collection_id}  {score:.4f}  {label}")
+    if collections:
+        lines.append(f"Collections ({len(collections)}):")
+        for rank, collection in enumerate(collections, start=1):
+            label = collection.get("title") or collection.get("path")
+            lines.append(f"  [{rank}] #{collection['id']}  {collection['score']:.4f}  {label}")
     return lines
 
 
