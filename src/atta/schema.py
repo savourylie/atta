@@ -42,7 +42,8 @@ SCHEMA_STATEMENTS: tuple[str, ...] = (
       summary       TEXT,                     -- AI generated
       tags          TEXT,                     -- JSON array
       asset_count   INTEGER NOT NULL DEFAULT 0,
-      summarized_at TEXT
+      summarized_at TEXT,
+      summarized_asset_count INTEGER NOT NULL DEFAULT 0  -- done assets at last summary (#028)
     )
     """,
     # --- image-level records (PRD §5) ---
@@ -145,11 +146,22 @@ def init_db(conn: sqlite3.Connection) -> None:
     """
     for statement in SCHEMA_STATEMENTS:
         conn.execute(statement)
+    _migrate(conn)
     conn.executemany(
         "INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)",
         DEFAULT_META.items(),
     )
     conn.commit()
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Add columns that post-date the original schema, so an existing index gains
+    them on the next ``atta init`` (no rebuild needed). Idempotent."""
+    collection_cols = {row[1] for row in conn.execute("PRAGMA table_info(collections)")}
+    if "summarized_asset_count" not in collection_cols:  # TICKET-028 backfill support
+        conn.execute(
+            "ALTER TABLE collections ADD COLUMN summarized_asset_count INTEGER NOT NULL DEFAULT 0"
+        )
 
 
 def get_meta(conn: sqlite3.Connection, key: str, default: str | None = None) -> str | None:

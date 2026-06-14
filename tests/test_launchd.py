@@ -10,7 +10,7 @@ from __future__ import annotations
 import plistlib
 import types
 
-from atta import daemon, indexer, launchd
+from atta import daemon, indexer, launchd, summarizer
 
 
 def _completed(returncode=0, stdout="", stderr=""):
@@ -131,6 +131,7 @@ class _StopAfter:
 
 
 def test_serve_startup_scans_then_drains(monkeypatch):
+    monkeypatch.setattr(summarizer, "run_summaries", lambda *a, **k: 0)
     events = []
     monkeypatch.setattr(indexer, "scan_and_enqueue", lambda _conn: events.append("scan") or 0)
 
@@ -147,6 +148,7 @@ def test_serve_startup_scans_then_drains(monkeypatch):
 
 
 def test_serve_survives_drain_exception(monkeypatch):
+    monkeypatch.setattr(summarizer, "run_summaries", lambda *a, **k: 0)
     monkeypatch.setattr(indexer, "scan_and_enqueue", lambda _conn: 0)
     calls = {"n": 0}
 
@@ -161,6 +163,7 @@ def test_serve_survives_drain_exception(monkeypatch):
 
 
 def test_serve_can_skip_startup_scan(monkeypatch):
+    monkeypatch.setattr(summarizer, "run_summaries", lambda *a, **k: 0)
     monkeypatch.setattr(
         indexer, "scan_and_enqueue", lambda _conn: (_ for _ in ()).throw(AssertionError("scanned"))
     )

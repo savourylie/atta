@@ -16,14 +16,12 @@ from __future__ import annotations
 import logging
 
 from atta.models import registry
-from atta.models.manager import MANAGER
 
 log = logging.getLogger(__name__)
 
 # Queries are short; a small cap keeps translation fast and stops the model from
 # rambling into an answer instead of a translation.
 _MAX_TOKENS = 128
-_TEMPERATURE = 0.0  # deterministic — same query always translates the same way
 
 # The prompt guards against the model *answering* the query instead of translating
 # it, and against quoting/prefixing the output (cleaned up in _clean as a backstop).
@@ -53,28 +51,12 @@ def translate_query(text: str) -> str:
     return _clean(raw) or query
 
 
-def _load(repo_id: str) -> tuple:
-    from mlx_lm import load
-
-    return load(repo_id)  # (model, tokenizer)
-
-
 def _generate(repo_id: str, query: str) -> str:
-    from mlx_lm import generate
-    from mlx_lm.sample_utils import make_sampler
+    # repo_id is resolved inside llm.complete via the registry; kept in the
+    # signature so existing callers/tests stay stable.
+    from atta import llm
 
-    messages = [{"role": "user", "content": _TRANSLATE_PROMPT.format(query=query)}]
-    with MANAGER.lock:  # serialize GPU work + share the loaded model (§6.4)
-        model, tokenizer = MANAGER.get("summarizer", lambda: _load(repo_id))
-        prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True)
-        return generate(
-            model,
-            tokenizer,
-            prompt,
-            max_tokens=_MAX_TOKENS,
-            sampler=make_sampler(temp=_TEMPERATURE),
-            verbose=False,
-        )
+    return llm.complete(_TRANSLATE_PROMPT.format(query=query), max_tokens=_MAX_TOKENS)
 
 
 # Leading labels the model sometimes prepends despite the prompt.

@@ -18,7 +18,7 @@ import signal
 import threading
 from logging.handlers import RotatingFileHandler
 
-from atta import db, indexer, launchd, server, watcher
+from atta import db, indexer, launchd, server, summarizer, watcher
 from atta.errors import AttaError
 from atta.models.manager import MANAGER
 
@@ -49,6 +49,14 @@ def serve(conn, *, stop_event, idle: float = IDLE_SECONDS, startup_scan: bool = 
         except Exception:
             log.exception("drain iteration failed; continuing")
             counts = {}
+
+        try:  # §6.3: summarize folders that crossed the thresholds after the drain
+            n = summarizer.run_summaries(conn)
+            if n:
+                log.info("summarized %d collection(s)", n)
+        except Exception:
+            log.exception("summary pass failed; continuing")
+
         if sum(counts.values()) == 0:
             if MANAGER.maybe_unload():  # free GPU/RAM after 5 idle minutes (§6.4)
                 log.info("idle — unloaded models")
