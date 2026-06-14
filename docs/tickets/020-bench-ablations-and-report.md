@@ -1,10 +1,10 @@
 # [TICKET-020] Bench Ablations & Comparison Report
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #019
+- Requires: #019 ✅
 
 ## Description
 Completes the §10 benchmark plan: route ablations, model-swap hooks for the 變因隔離 protocol, and a markdown comparison report. The report is both the M1 go/no-go evidence and the raw material for the planned zh-Hant multimodal-retrieval write-up (§10 產出 — the benchmark doubles as content).

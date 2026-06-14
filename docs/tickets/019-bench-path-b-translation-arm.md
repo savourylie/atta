@@ -1,7 +1,7 @@
 # [TICKET-019] Bench Arm — Path 乙 (Query Translation)
 
 ## Status
-`pending`
+`done`
 
 ## Dependencies
 - Requires: #018 ✅
@@ -12,10 +12,10 @@ The translation arm of the §10 comparison plan: a small local LLM (mlx-lm) tran
 This is also where mlx-lm enters the codebase; the M2 collection summarizer (#028) reuses the same model + registry role.
 
 ## Acceptance Criteria
-- [ ] `translate_query(text) -> str` translates zh-Hant → English via a small mlx-lm model pinned in the registry under a new `summarizer` role (shared with #028; temperature 0, bounded tokens, lazy-loaded)
-- [ ] `atta bench --arm jia|yi|jia+yi`: 甲 = current multilingual search; 乙 = translated query through all three routes; 甲+乙 = both query forms fused with RRF as extra routes — run files record the arm label
-- [ ] Production `atta search` behavior is completely unchanged by this ticket (arm logic lives in bench code only); translated queries appear in per-query bench detail for debugging bad translations
-- [ ] Unit test: a mocked translator proves arm plumbing fuses the extra routes correctly; one `slow` test exercises the real model on 3 queries
+- [x] `translate_query(text) -> str` translates zh-Hant → English via a small mlx-lm model pinned in the registry under a new `summarizer` role (shared with #028; temperature 0, bounded tokens, lazy-loaded)
+- [x] `atta bench --arm jia|yi|jia+yi`: 甲 = current multilingual search; 乙 = translated query through all three routes; 甲+乙 = both query forms fused with RRF as extra routes — run files record the arm label
+- [x] Production `atta search` behavior is completely unchanged by this ticket (arm logic lives in bench code only); translated queries appear in per-query bench detail for debugging bad translations
+- [x] Unit test: a mocked translator proves arm plumbing fuses the extra routes correctly; one `slow` test exercises the real model on 3 queries
 
 ## Implementation Notes
 - Files: `src/atta/translate.py`, arm logic in `src/atta/bench.py`, registry addition in `src/atta/models/registry.py`
