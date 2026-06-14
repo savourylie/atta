@@ -19,6 +19,7 @@ dependencies = [
     "pyobjc-framework-Quartz>=10.0",
     "torch>=2.2",
     "pyyaml>=6",
+    "watchdog>=4",
 ]
 
 [project.scripts]

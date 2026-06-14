@@ -15,7 +15,8 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Callable
+import os
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -65,17 +66,21 @@ def run_index(conn, *, force: bool = False, progress: ProgressFn | None = None) 
     )
 
 
-def scan_and_enqueue(conn) -> int:
-    """Diff disk vs DB and enqueue add/change/delete/move jobs (§6.1). Returns count."""
+def scan_and_enqueue(conn, roots: Iterable[Path | str] | None = None) -> int:
+    """Diff disk vs DB and enqueue add/change/delete/move jobs (§6.1). Returns count.
+
+    ``roots`` scopes the diff to those folders (used by the watcher to react to a
+    burst without rescanning the whole library); ``None`` scans all watched folders.
+    """
     count = 0
-    for path, kind, payload in scan_diff(conn):
+    for path, kind, payload in scan_diff(conn, roots):
         if _enqueue(conn, path, kind, payload):
             count += 1
     conn.commit()
     return count
 
 
-def scan_diff(conn) -> list[tuple[str, str, str | None]]:
+def scan_diff(conn, roots: Iterable[Path | str] | None = None) -> list[tuple[str, str, str | None]]:
     """Diff scanned files against the DB into ``(path, kind, payload)`` jobs (§6.1).
 
     * unknown path → ``add``
@@ -83,14 +88,21 @@ def scan_diff(conn) -> list[tuple[str, str, str | None]]:
     * known hash appearing at a new path whose old path is gone → ``move`` (payload
       carries the old path); content-identical delete+add in one scan collapses here
     * known path gone from disk → ``delete``
+
+    When ``roots`` is given, both the disk scan and the DB ``known`` set are scoped
+    to those folders, so scoping never makes out-of-scope assets look deleted.
     """
-    scanned = {str(s.path): s for s in scanner.scan_paths(watch.list_watches(conn))}
+    scan_roots = list(roots) if roots is not None else watch.list_watches(conn)
+    scanned = {str(s.path): s for s in scanner.scan_paths(scan_roots)}
     known = {
         row["file_path"]: row
         for row in conn.execute(
             "SELECT file_path, file_hash, file_size, modified_at, status FROM assets"
         )
     }
+    if roots is not None:
+        scope = [str(Path(r)) for r in scan_roots]
+        known = {p: row for p, row in known.items() if _path_under_any(p, scope)}
 
     jobs: list[tuple[str, str, str | None]] = []
 
@@ -350,6 +362,11 @@ def _reset_running_jobs(conn) -> None:
     """An interrupted run leaves jobs 'running'; re-queue them so the next run resumes."""
     conn.execute("UPDATE jobs SET status='pending' WHERE status='running'")
     conn.commit()
+
+
+def _path_under_any(path: str, roots: list[str]) -> bool:
+    """True if ``path`` equals or sits under any folder in ``roots``."""
+    return any(path == root or path.startswith(root.rstrip(os.sep) + os.sep) for root in roots)
 
 
 def _mtime_close(stored_iso: str | None, mtime: float, tol: float = 1.0) -> bool:
