@@ -9,9 +9,9 @@
 | ------------- | ----- |
 | ✅ Done        | 20    |
 | 🔧 In Progress | 0     |
-| 📋 Pending     | 1     |
+| 📋 Pending     | 0     |
 | 🚫 Blocked     | 12    |
-| ⏸️ Deferred    | 0     |
+| ⏸️ Deferred    | 1     |
 
 ---
 
@@ -47,7 +47,7 @@
 | 018 | [Bench Harness & Golden Set Format](./018-bench-harness-and-golden-set.md) | `done` | #017 ✅ | Recall@10, MRR, per-type, route provenance |
 | 019 | [Bench Arm — Path 乙 (Query Translation)](./019-bench-path-b-translation-arm.md) | `done` | #018 ✅ | mlx-lm summarizer role; `--arm jia\|yi\|jia+yi` |
 | 020 | [Bench Ablations & Report](./020-bench-ablations-and-report.md) | `done` | #019 ✅ | `--routes` ablation, `--text-embed`, `atta bench report` |
-| 021 | [**TEST: Checkpoint 3 — M1 Gate: zh-Hant Quality**](./021-test-checkpoint-3-m1-gate.md) | `pending` | #020 ✅ | Gate: Phase 2 (M1) — project kill-switch; needs user golden set — Unblocked |
+| 021 | [**TEST: Checkpoint 3 — M1 Gate: zh-Hant Quality**](./021-test-checkpoint-3-m1-gate.md) | `deferred` | #020 ✅ | Gate: Phase 2 (M1) — needs Calvin's real golden set + manual go/no-go; agent-deferred |
 
 ## Phase 3 — Daemonization (M2)
 

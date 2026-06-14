@@ -1,7 +1,16 @@
 # [TICKET-021] TEST: Checkpoint 3 — M1 Gate: zh-Hant Retrieval Quality
 
 ## Status
-`pending`
+`deferred`
+
+> **Deferred (2026-06-14):** This gate has a hard dependency on user data — a
+> complete 30–50-query golden set built from Calvin's real 500–1000-image library,
+> hand-recorded Spotlight baselines, and a human go/no-go decision. The ticket
+> itself states "this gate cannot be executed by an agent alone." The benchmark
+> *machinery* it depends on (#018–#020) is complete and verified, so this gate is
+> ready for Calvin to run whenever the real golden set is finished. Downstream M2/M3
+> code tickets were implemented ahead of this decision per the working directive;
+> if the M1 go/no-go is negative, PRD §9 says to stop and rethink before adopting them.
 
 ## Dependencies
 - Requires: #020 ✅
