@@ -1,10 +1,10 @@
 # [TICKET-027] Query Socket Server — Warm Search Path
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #026
+- Requires: #026 ✅
 
 ## Description
 The latency story (PRD §7.2): the §7.1 budget — p50 < 500 ms, p95 < 1 s — assumes "模型常駐於 daemon，入口層走 socket 查詢以免每次冷啟動". The daemon exposes a unix-socket query endpoint with warm models; `atta search` transparently uses it when the daemon is up and falls back to the cold in-process path when it isn't (the CLI stays self-sufficient, §8). This is what makes the hotkey→results moment feel instant, and it's the path Raycast will ride in M3.
