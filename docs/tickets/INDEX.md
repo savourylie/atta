@@ -7,11 +7,11 @@
 
 | Status        | Count |
 | ------------- | ----- |
-| ✅ Done        | 25    |
+| ✅ Done        | 26    |
 | 🔧 In Progress | 0     |
 | 📋 Pending     | 0     |
-| 🚫 Blocked     | 6     |
-| ⏸️ Deferred    | 2     |
+| 🚫 Blocked     | 4     |
+| ⏸️ Deferred    | 3     |
 
 ---
 
@@ -59,8 +59,8 @@
 | 025 | [**TEST: Checkpoint 4 — Daemon Incremental Gate**](./025-test-checkpoint-4-daemon-incremental.md) | `deferred` | #024 ✅ | Gate: daemon autonomy + TCC; real-machine manual — agent-deferred |
 | 026 | [Model Lifecycle — Lazy Load / Idle Unload](./026-model-lifecycle.md) | `done` | #025 | 5-min unload; single MLX lock (§6.4) |
 | 027 | [Query Socket Server — Warm Search](./027-query-socket-server.md) | `done` | #026 ✅ | unix socket; warm p50≈33 ms; cold fallback (§7.2) |
-| 028 | [Collection Summarizer](./028-collection-summarizer.md) | `blocked` | #025 | §6.3 triggers; backfill; parallel to 026/027 |
-| 029 | [**TEST: Checkpoint 5 — M2 Gate**](./029-test-checkpoint-5-m2-gate.md) | `blocked` | #027 ✅, #028 | Gate: Phase 3 (M2) — auto-search, summaries, latency, resources |
+| 028 | [Collection Summarizer](./028-collection-summarizer.md) | `done` | #025 | §6.3 triggers; backfill; collections FTS+vec; parallel to 026/027 |
+| 029 | [**TEST: Checkpoint 5 — M2 Gate**](./029-test-checkpoint-5-m2-gate.md) | `deferred` | #027 ✅, #028 ✅ | Gate: Phase 3 (M2) — real-machine autonomy/latency/resources; agent-deferred |
 
 ## Phase 4 — Raycast Entry (M3)
 

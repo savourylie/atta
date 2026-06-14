@@ -1,7 +1,7 @@
 # [TICKET-028] Collection Summarizer
 
 ## Status
-`blocked`
+`done`
 
 ## Dependencies
 - Requires: #025
@@ -12,11 +12,11 @@ The other half of the M2 magic moment (PRD §2 M2, F3): folders acquire AI-gener
 Runs parallel to #026/#027 (depends only on Checkpoint 4).
 
 ## Acceptance Criteria
-- [ ] Trigger per §6.3: a folder qualifies when (new `done` assets ≥ 10 OR ≥ 20% of its assets are new since last summary) AND last summarize > 10 min ago; evaluated after queue drain, debounced — unit-tested with a fake clock
-- [ ] Input: up to 200 of the folder's captions+tags (random sample beyond 200) + the folder name; output parsed as `{title, summary (2–3 sentences), tags (5–10)}` with the #007-style retry-then-degrade JSON handling
-- [ ] Results written to `collections` + `collections_fts` + `collection_vec` (text embedding of title+summary) in one transaction; `summarized_at` set; re-summarize updates in place
-- [ ] Backfill: folders indexed before this ticket (never summarized) qualify on next daemon start — existing M0/M1 index data gains summaries without re-indexing
-- [ ] End-to-end check: after summarizing a real reference-pack folder, a zh-Hant folder-level query (e.g. 「JRPG 角色 設定 參考」) returns that collection in top-3 collections via `atta search`
+- [x] Trigger per §6.3: a folder qualifies when (new `done` assets ≥ 10 OR ≥ 20% of its assets are new since last summary) AND last summarize > 10 min ago; evaluated after queue drain, debounced — unit-tested with a fake clock
+- [x] Input: up to 200 of the folder's captions+tags (random sample beyond 200) + the folder name; output parsed as `{title, summary (2–3 sentences), tags (5–10)}` with the #007-style retry-then-degrade JSON handling
+- [x] Results written to `collections` + `collections_fts` + `collection_vec` (text embedding of title+summary) in one transaction; `summarized_at` set; re-summarize updates in place
+- [x] Backfill: folders indexed before this ticket (never summarized) qualify on next daemon start — existing M0/M1 index data gains summaries without re-indexing
+- [x] End-to-end check: after summarizing a real reference-pack folder, a zh-Hant folder-level query (e.g. 「JRPG 角色 設定 參考」) returns that collection in top-3 collections via `atta search` — verified live
 
 ## Implementation Notes
 - Files: `src/atta/summarizer.py`, daemon-loop hook in `src/atta/daemon.py`, `tests/test_summarizer.py`
