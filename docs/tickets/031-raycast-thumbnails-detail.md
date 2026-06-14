@@ -1,10 +1,10 @@
 # [TICKET-031] Raycast — Thumbnails, Detail View, Collections Section
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #030
+- Requires: #030 ✅
 
 ## Description
 Make the results visual — for an image-search tool, seeing *is* the search experience (M3). Each image row gets a real thumbnail (Raycast renders file-path icons natively — explicitly no thumbnail-cache infrastructure, which would drift toward the §3.2-banned DAM territory), a metadata detail pane, and collection results render as their own section, never interleaved with images (§7.2).

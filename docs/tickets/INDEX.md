@@ -7,10 +7,10 @@
 
 | Status        | Count |
 | ------------- | ----- |
-| ✅ Done        | 26    |
+| ✅ Done        | 27    |
 | 🔧 In Progress | 0     |
-| 📋 Pending     | 0     |
-| 🚫 Blocked     | 4     |
+| 📋 Pending     | 1     |
+| 🚫 Blocked     | 3     |
 | ⏸️ Deferred    | 3     |
 
 ---
@@ -66,8 +66,8 @@
 
 | #   | Ticket | Status | Depends On | Notes |
 | --- | ------ | ------ | ---------- | ----- |
-| 030 | [Raycast — Scaffold & Search Command](./030-raycast-scaffold-search.md) | `blocked` | #029 | TS, calls `atta search --json` |
-| 031 | [Raycast — Thumbnails, Detail, Collections](./031-raycast-thumbnails-detail.md) | `blocked` | #030 | File-path icons; no thumbnail cache |
+| 030 | [Raycast — Scaffold & Search Command](./030-raycast-scaffold-search.md) | `done` | #029 | TS thin client; calls `atta search --json`; tsc clean |
+| 031 | [Raycast — Thumbnails, Detail, Collections](./031-raycast-thumbnails-detail.md) | `pending` | #030 ✅ | File-path icons; no thumbnail cache — Unblocked |
 | 032 | [Raycast — Result Actions](./032-raycast-actions.md) | `blocked` | #031 | Quick Look / Open / Reveal / Copy Path / Copy File |
 | 033 | [**TEST: Checkpoint 6 — Final E2E: Three Magic Moments**](./033-test-checkpoint-6-final-e2e.md) | `blocked` | #032 | Gate: Final — PRD §2 verbatim |
 
