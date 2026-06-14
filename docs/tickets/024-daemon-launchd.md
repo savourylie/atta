@@ -1,7 +1,7 @@
 # [TICKET-024] Daemon Process & launchd Agent
 
 ## Status
-`pending`
+`done`
 
 ## Dependencies
 - Requires: #023 ✅
@@ -10,10 +10,10 @@
 The long-running process (PRD F1, §4): on startup a full scan-diff (§6.1 — catch everything missed while down), then the FSEvents watcher feeds the queue while a single low-QoS worker drains it. Managed as a launchd user agent via `atta daemon start|stop|status`. The §4 降級 contract is absolute here: a poisoned image, a failed model load, repeated errors — the daemon logs, marks, skips, and keeps running. It must never die from pipeline trouble, and if it does die, launchd restarts it.
 
 ## Acceptance Criteria
-- [ ] `atta daemon start|stop|status` generate/bootstrap/bootout a launchd user agent (`~/Library/LaunchAgents/com.atta.daemon.plist` with `RunAtLoad`, `KeepAlive`, `ProcessType=Background` for low scheduling priority, §6.4); `status` reports running/stopped, pid, and current queue depth
-- [ ] Daemon lifecycle: startup scan-diff → watcher events → single worker drains jobs sequentially; new images become searchable with no manual command (F1 end-to-end at module level)
-- [ ] Degradation (§4): a corrupt file marks `error` and the loop continues; a model-load failure logs + marks affected jobs and the daemon stays alive serving everything else; an induced crash (kill -9) is restarted by launchd
-- [ ] `atta daemon run` runs the same loop in the foreground with verbose logging (debug mode); background logs go to `~/Library/Logs/atta/daemon.log` with rotation
+- [x] `atta daemon start|stop|status` generate/bootstrap/bootout a launchd user agent (`~/Library/LaunchAgents/com.atta.daemon.plist` with `RunAtLoad`, `KeepAlive`, `ProcessType=Background` for low scheduling priority, §6.4); `status` reports running/stopped, pid, and current queue depth
+- [x] Daemon lifecycle: startup scan-diff → watcher events → single worker drains jobs sequentially; new images become searchable with no manual command (F1 end-to-end at module level)
+- [x] Degradation (§4): a corrupt file marks `error` and the loop continues; a model-load failure logs + marks affected jobs and the daemon stays alive serving everything else; an induced crash (kill -9) is restarted by launchd (KeepAlive configured; live kill-9 verification is #025)
+- [x] `atta daemon run` runs the same loop in the foreground with verbose logging (debug mode); background logs go to `~/Library/Logs/atta/daemon.log` with rotation
 
 ## Implementation Notes
 - Files: `src/atta/daemon.py`, plist template + launchctl wiring in `src/atta/launchd.py`, CLI wiring

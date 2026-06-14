@@ -1,10 +1,10 @@
 # [TICKET-025] TEST: Checkpoint 4 — Daemon Incremental Gate
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #024
+- Requires: #024 ✅
 
 ## Description
 Tickets 022–024 made Atta autonomous: incremental semantics, live FSEvents, and a launchd-managed daemon. This checkpoint verifies the "new image lands → automatically searchable" loop on the real machine — the infrastructural half of the M2 magic moment (the summarizer half comes next).
