@@ -1,10 +1,10 @@
 # [TICKET-021] TEST: Checkpoint 3 — M1 Gate: zh-Hant Retrieval Quality
 
 ## Status
-`blocked`
+`pending`
 
 ## Dependencies
-- Requires: #020
+- Requires: #020 ✅
 
 ## Description
 The project's kill-switch. PRD §9 is explicit: "如果 M1 的繁中檢索品質不行，後面都不用蓋" — if zh-Hant retrieval quality isn't there, the daemon (M2) and Raycast (M3) phases don't get built. This checkpoint runs the full §10 benchmark on the real golden set and makes that call with data.

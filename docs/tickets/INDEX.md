@@ -7,10 +7,10 @@
 
 | Status        | Count |
 | ------------- | ----- |
-| ✅ Done        | 19    |
+| ✅ Done        | 20    |
 | 🔧 In Progress | 0     |
 | 📋 Pending     | 1     |
-| 🚫 Blocked     | 13    |
+| 🚫 Blocked     | 12    |
 | ⏸️ Deferred    | 0     |
 
 ---
@@ -46,8 +46,8 @@
 | --- | ------ | ------ | ---------- | ----- |
 | 018 | [Bench Harness & Golden Set Format](./018-bench-harness-and-golden-set.md) | `done` | #017 ✅ | Recall@10, MRR, per-type, route provenance |
 | 019 | [Bench Arm — Path 乙 (Query Translation)](./019-bench-path-b-translation-arm.md) | `done` | #018 ✅ | mlx-lm summarizer role; `--arm jia\|yi\|jia+yi` |
-| 020 | [Bench Ablations & Report](./020-bench-ablations-and-report.md) | `pending` | #019 ✅ | §10 對照組 + 變因隔離; markdown report — Unblocked |
-| 021 | [**TEST: Checkpoint 3 — M1 Gate: zh-Hant Quality**](./021-test-checkpoint-3-m1-gate.md) | `blocked` | #020 | Gate: Phase 2 (M1) — project kill-switch; needs user golden set |
+| 020 | [Bench Ablations & Report](./020-bench-ablations-and-report.md) | `done` | #019 ✅ | `--routes` ablation, `--text-embed`, `atta bench report` |
+| 021 | [**TEST: Checkpoint 3 — M1 Gate: zh-Hant Quality**](./021-test-checkpoint-3-m1-gate.md) | `pending` | #020 ✅ | Gate: Phase 2 (M1) — project kill-switch; needs user golden set — Unblocked |
 
 ## Phase 3 — Daemonization (M2)
 
