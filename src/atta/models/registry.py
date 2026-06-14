@@ -74,6 +74,16 @@ _DEFAULTS: dict[str, ModelSpec] = {
         description="Image embedding — SigLIP 2 so400m, multilingual text tower (PRD §8)",
         env_override="ATTA_MODEL_IMAGE_EMBED",
     ),
+    # Small text LLM (mlx-lm). Same Qwen2.5 family as the caption VLM, 3B 4-bit so
+    # it coexists with the embedders in RAM. Used for §10 路徑乙 query translation
+    # (#019, bench-only) and the M2 collection summarizer (#028) — §6.3 wants the
+    # summarizer "與 caption 模型共用或更小".
+    "summarizer": ModelSpec(
+        role="summarizer",
+        repo_id="mlx-community/Qwen2.5-3B-Instruct-4bit",
+        description="Text LLM — Qwen2.5-3B-Instruct 4-bit; query translation (路徑乙) + summaries",
+        env_override="ATTA_MODEL_SUMMARIZER",
+    ),
 }
 
 

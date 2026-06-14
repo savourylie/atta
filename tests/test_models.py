@@ -42,10 +42,11 @@ def _all_output(result) -> str:
 
 def test_registry_pins_expected_ids():
     specs = {s.role: s for s in registry.all_specs()}
-    assert set(specs) == {"caption", "text_embed", "image_embed"}
+    assert set(specs) == {"caption", "text_embed", "image_embed", "summarizer"}
     assert specs["caption"].repo_id == "mlx-community/Qwen2.5-VL-7B-Instruct-4bit"
     assert specs["text_embed"].repo_id == "BAAI/bge-m3"
     assert specs["image_embed"].repo_id.startswith("google/siglip2")
+    assert specs["summarizer"].repo_id == "mlx-community/Qwen2.5-3B-Instruct-4bit"
 
 
 def test_effective_repo_id_uses_env_override(monkeypatch):

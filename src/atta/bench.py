@@ -44,15 +44,21 @@ from pathlib import Path, PurePath
 
 import yaml
 
+from atta import search as _search
 from atta.errors import AttaError
 from atta.models import registry
-from atta.search import RRF_K, search_detailed
+from atta.schema import get_meta
 
 # Recall@K cutoff (PRD §10 specifies Recall@10) and the per-query retrieval pool
 # depth (deeper than K so MRR has room and folder/any-asset hits below 10 are
 # still recorded in the run file for inspection).
 DEFAULT_RECALL_K = 10
 DEFAULT_RETRIEVE = 20
+
+# §10 comparison arms. 甲 (jia) = multilingual search on the raw query (production
+# behavior); 乙 (yi) = translate to English first; 甲+乙 = both, fused.
+ARMS = ("jia", "yi", "jia+yi")
+DEFAULT_ARM = "jia"
 
 # The four §10 query types, in report order. Aliases (incl. the zh-Hant labels
 # and the draft golden set's ``screenshot_text``) normalize onto these.
@@ -355,44 +361,86 @@ def _fetch_map(conn, table: str, id_col: str, value_col: str, ids: list[int]) ->
     return {row[0]: row[1] for row in rows}
 
 
-def evaluate_case(
-    conn, case: GoldenCase, *, k: int = DEFAULT_RECALL_K, retrieve: int = DEFAULT_RETRIEVE
-) -> tuple[CaseScore, dict[int, list[str]]]:
-    """Run one case through hybrid search and score it. Returns ``(score, provenance)``.
+def _arm_detailed(conn, case: GoldenCase, arm: str, *, retrieve: int, collection_limit: int):
+    """Search one case under a benchmark arm. Returns ``(results, asset_routes, translated)``.
 
-    ``provenance`` maps each hit asset id to the route names that surfaced it.
-    Read-only: only SELECTs run against ``conn``.
+    ``translated`` is the English query 乙 used (``None`` for 甲). For ``jia+yi`` the
+    two query forms' routes are fused together; yi routes get a ``(yi)`` suffix so
+    provenance shows which query form surfaced each hit.
     """
-    detailed = search_detailed(conn, case.query, image_limit=retrieve)
-    image_ids = [aid for aid, _ in detailed.results.images]
+    if arm == "jia":
+        detailed = _search.search_detailed(conn, case.query, image_limit=retrieve)
+        return detailed.results, detailed.asset_routes, None
+
+    from atta import translate as translate_mod
+
+    translated = translate_mod.translate_query(case.query)
+    if arm == "yi":
+        detailed = _search.search_detailed(conn, translated, image_limit=retrieve)
+        return detailed.results, detailed.asset_routes, translated
+
+    # jia+yi: fuse the candidate routes of both query forms into one ranking.
+    jia = _search.search_detailed(conn, case.query, image_limit=retrieve)
+    yi = _search.search_detailed(conn, translated, image_limit=retrieve)
+    asset_routes = dict(jia.asset_routes)
+    asset_routes.update({f"{name}(yi)": ranking for name, ranking in yi.asset_routes.items()})
+    collection_routes = dict(jia.collection_routes)
+    collection_routes.update(
+        {f"{name}(yi)": ranking for name, ranking in yi.collection_routes.items()}
+    )
+    fused_images = _search.rrf_fuse(list(asset_routes.values()))[:retrieve]
+    fused_collections = _search.rrf_fuse(list(collection_routes.values()))[:collection_limit]
+    results = _search.SearchResults(images=fused_images, collections=fused_collections)
+    return results, asset_routes, translated
+
+
+def evaluate_case(
+    conn,
+    case: GoldenCase,
+    *,
+    arm: str = DEFAULT_ARM,
+    k: int = DEFAULT_RECALL_K,
+    retrieve: int = DEFAULT_RETRIEVE,
+) -> tuple[CaseScore, dict[int, list[str]], str | None]:
+    """Run one case through an arm's search and score it.
+
+    Returns ``(score, provenance, translated)`` — provenance maps each hit asset
+    id to the routes that surfaced it; ``translated`` is the 乙 English query (or
+    ``None``). Read-only: only SELECTs run against ``conn``.
+    """
+    collection_limit = int(get_meta(conn, "result_limit_collections", "3"))
+    results, asset_routes, translated = _arm_detailed(
+        conn, case, arm, retrieve=retrieve, collection_limit=collection_limit
+    )
+
+    image_ids = [aid for aid, _ in results.images]
     paths = _fetch_map(conn, "assets", "id", "file_path", image_ids)
     ranked_assets = [(aid, paths.get(aid, "")) for aid in image_ids]
 
-    collection_ids = [cid for cid, _ in detailed.results.collections]
+    collection_ids = [cid for cid, _ in results.collections]
     folders = _fetch_map(conn, "collections", "id", "folder_path", collection_ids)
     ranked_collections = [(cid, folders.get(cid, "")) for cid in collection_ids]
 
     score = score_case(case, ranked_assets, ranked_collections, k=k)
 
-    route_members = {
-        name: {rid for rid, _ in ranking} for name, ranking in detailed.asset_routes.items()
-    }
+    route_members = {name: {rid for rid, _ in ranking} for name, ranking in asset_routes.items()}
     provenance = {
-        aid: [name for name in detailed.asset_routes if aid in route_members[name]]
-        for aid in score.hit_ids
+        aid: [name for name in asset_routes if aid in route_members[name]] for aid in score.hit_ids
     }
-    return score, provenance
+    return score, provenance, translated
 
 
-def _config_snapshot(k: int, retrieve: int) -> dict:
+def _config_snapshot(arm: str, k: int, retrieve: int) -> dict:
     return {
+        "arm": arm,
         "models": {
             "caption": registry.effective_repo_id("caption"),
             "text_embed": registry.effective_repo_id("text_embed"),
             "image_embed": registry.effective_repo_id("image_embed"),
+            "summarizer": registry.effective_repo_id("summarizer"),
         },
         "routes": list(ASSET_ROUTES),
-        "rrf_k": RRF_K,
+        "rrf_k": _search.RRF_K,
         "recall_k": k,
         "retrieve_depth": retrieve,
     }
@@ -404,25 +452,31 @@ def run_bench(
     *,
     golden_path: str | Path,
     label: str,
+    arm: str = DEFAULT_ARM,
     k: int = DEFAULT_RECALL_K,
     retrieve: int = DEFAULT_RETRIEVE,
     now: datetime | None = None,
 ) -> dict:
-    """Evaluate every case and assemble the run record (the deliverable, §10).
+    """Evaluate every case under ``arm`` and assemble the run record (§10 deliverable).
 
-    The record carries a ``label`` + config snapshot (model ids, routes, RRF k)
-    so TICKET-020 can compare runs, plus per-query detail (first-hit rank, hit
-    ids, route provenance). The index is never modified.
+    The record carries a ``label`` + arm + config snapshot (model ids, routes,
+    RRF k) so TICKET-020 can compare runs, plus per-query detail (first-hit rank,
+    hit ids, route provenance, and the 乙 translated query). The index is never
+    modified.
     """
+    if arm not in ARMS:
+        raise AttaError(f"unknown bench arm {arm!r}. Choose one of: {', '.join(ARMS)}.")
+
     scores: list[CaseScore] = []
     case_records: list[dict] = []
     for case in cases:
-        score, provenance = evaluate_case(conn, case, k=k, retrieve=retrieve)
+        score, provenance, translated = evaluate_case(conn, case, arm=arm, k=k, retrieve=retrieve)
         scores.append(score)
         case_records.append(
             {
                 "id": case.id,
                 "query": case.query,
+                "translated": translated,
                 "type": case.type,
                 "type_raw": case.type_raw,
                 "mode": case.mode,
@@ -442,9 +496,10 @@ def run_bench(
     created_at = (now or datetime.now(UTC)).isoformat()
     return {
         "label": label,
+        "arm": arm,
         "created_at": created_at,
         "golden": str(golden_path),
-        "config": _config_snapshot(k, retrieve),
+        "config": _config_snapshot(arm, k, retrieve),
         "metrics": aggregate(scores, k),
         "cases": case_records,
     }
@@ -488,8 +543,10 @@ def format_summary(run: dict) -> list[str]:
     models = cfg["models"]
     recall_header = f"Recall@{k}"
 
+    arm = run.get("arm") or cfg.get("arm", DEFAULT_ARM)
     lines = [
-        f"Bench: {run['label']}    golden={run['golden']}    cases={metrics['overall']['n']}",
+        f"Bench: {run['label']}    arm={arm}    golden={run['golden']}    "
+        f"cases={metrics['overall']['n']}",
         f"Models: caption={models['caption']}  text_embed={models['text_embed']}  "
         f"image_embed={models['image_embed']}",
         f"Routes: {','.join(cfg['routes'])}    RRF k={cfg['rrf_k']}    {recall_header}",

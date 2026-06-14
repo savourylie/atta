@@ -14,6 +14,7 @@ dependencies = [
     "Pillow>=10.0",
     "pillow-heif>=0.16",
     "mlx-vlm>=0.1",
+    "mlx-lm>=0.20",
     "pyobjc-framework-Vision>=10.0",
     "pyobjc-framework-Quartz>=10.0",
     "torch>=2.2",
