@@ -28,7 +28,7 @@ from atta.errors import AttaError
 # Register the HEIF/HEIC opener so Image.open handles .heic (PRD §6.1 whitelist).
 pillow_heif.register_heif_opener()
 
-__all__ = ["Metadata", "MetadataError", "extract"]
+__all__ = ["Metadata", "MetadataError", "extract", "hash_file"]
 
 _HASH_CHUNK = 1 << 20  # 1 MiB
 
@@ -93,6 +93,16 @@ def extract(path: Path | str) -> Metadata:
         modified_at=_ts_iso(st.st_mtime),
         exif_datetime_original=exif_dt,
     )
+
+
+def hash_file(path: Path | str) -> str:
+    """BLAKE3 hex digest of a file's bytes — the §6.1 move-detection key.
+
+    Cheaper than :func:`extract` (no header/EXIF read), so the incremental
+    scan-diff (TICKET-022) can hash candidate-new files to spot moves. Raises
+    :class:`MetadataError` if the file can't be read.
+    """
+    return _hash_file(Path(path))
 
 
 def _hash_file(path: Path) -> str:

@@ -270,6 +270,7 @@ def _run_index(force: bool) -> None:
 
     typer.echo(
         f"Indexed {summary.done} image(s), {summary.skipped} unchanged, "
+        f"{summary.moved} moved, {summary.deleted} removed, "
         f"{summary.errors} error(s) across {summary.collections} folder(s)."
     )
 
