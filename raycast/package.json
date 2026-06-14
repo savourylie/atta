@@ -1,0 +1,47 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "atta",
+  "title": "Atta",
+  "description": "Local-first AI image search — find your images by what's in them, not what they're named.",
+  "icon": "command-icon.png",
+  "author": "calvin",
+  "categories": ["Productivity", "Media"],
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "search",
+      "title": "Search Atta",
+      "description": "Search your local image library (繁中 or English)",
+      "mode": "view"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "attaPath",
+      "title": "atta CLI Path",
+      "description": "Path to the atta executable (the daemon makes results instant; with it down, search still works but is slower).",
+      "type": "textfield",
+      "required": false,
+      "default": "~/.local/bin/atta"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^1.80.0",
+    "@raycast/utils": "^1.17.0"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^1.0.11",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.10",
+    "eslint": "^8.57.0",
+    "prettier": "^3.3.3",
+    "react": "^19.0.0",
+    "typescript": "^5.4.5"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "lint": "ray lint",
+    "fix-lint": "ray lint --fix"
+  }
+}
